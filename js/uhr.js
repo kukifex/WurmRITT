@@ -10,6 +10,9 @@ export function zeitFuer(std) { let b = 0, m = 99; for (let t = 0; t < TAG; t +=
 // one sandstorm per day, late in the morning; and a short gust at night
 export function sturm(t) { const q = ((t % TAG) + TAG) % TAG; return ss(592, 612, q) * (1 - ss(648, 668, q)); }
 
+// gusts: about one a minute, eight seconds long, not at the same time every day
+export function boe(t) { const q = (t + 7 * Math.sin(t * .013)) % 61; return ss(0, 2.5, q) * ss(9, 5, q) * (.55 + .45 * Math.sin(Math.floor(t / 61) * 2.7)); }
+
 // a timetable: every "takt" seconds one run of a repeated event, with its own dice per run
 export class Fahrplan {
     constructor(seed, takt, dauer, versatz = 0) { Object.assign(this, { seed, takt, dauer, versatz }); this.a = { nr: null, w: null, t: 0, p: 0 }; }

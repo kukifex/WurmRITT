@@ -1,7 +1,7 @@
 /* WurmRITT - sw.js: offline. The app files are stored at installation; a new version replaces them.
    VERSION, STAND and the list are written by tools\Update-Dateilisten.ps1 - do not edit by hand. */
-var VERSION = '1.1.0';
-var STAND = 'b4b927b3fe';
+var VERSION = '1.2.0';
+var STAND = 'a25687f01b';
 var KERN = 'wurmritt-' + VERSION + '-' + STAND;
 var GROSS_LAGER = 'wurmritt-gross';     // models and three.js survive app updates: kept under their checksum, fetched only when they change
 var GROSS = {
@@ -47,6 +47,7 @@ var LISTE = [
     'js/jagd.js',
     'js/kamera.js',
     'js/karte.js',
+    'js/krone.js',
     'js/leben.js',
     'js/licht.js',
     'js/maschinen.js',
@@ -70,6 +71,7 @@ var LISTE = [
     'js/version.js',
     'js/welt-koerper.js',
     'js/welt.js',
+    'js/wettritt.js',
     'js/wurm.js',
     'js/zustand.js',
     'kukifex.json',

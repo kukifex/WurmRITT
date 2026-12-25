@@ -9,6 +9,7 @@ import { D } from './stand.js';
 import { uhr } from './uhr.js';
 import * as A from './anzeige.js';
 import { E } from './eingabe.js';
+import { gegnerNah } from './wettritt.js';
 const a = V(), b = V();
 // ---------- title: the worm passes by, the camera sits in the dunes and changes its seat now and then ----------
 const SITZE = [[26, 1.6, -34, 0, 5], [-20, 4.5, -26, 0, 3], [15, 1.4, -48, 0, 7], [-34, 12, -10, 10, 2]]; let sitz = -1, sz = 0, p0 = V();
@@ -25,7 +26,7 @@ export function einstieg(fertig) {
 }
 // ---------- first minute: run-up, jump, young worms alongside, ship overhead ----------
 let M = null; export function beginn() { M = { t: 0, neu: !!D.neu, spr: 0, ta: 0, stufe: 0, lenkt: 0, schub: 0, roll: 0, tauch: 0, los: 0 }; S.erst = M; }
-hoere('absprung', d => { if (M && d.wer === S.ich.f) { M.spr++; if (d.rampe && M.t < 40 && !M.jung) { M.jung = true; S.begleite(0); } } }); hoere('landung', d => { if (M && d.wer === S.ich.f && d.rampe && M.t < 60 && !S.eroeffnung) { S.eroeffnung = { t: uhr.zeit + .6, x: d.x, z: d.z }; } }); hoere('drehung', () => { if (M) { M.roll++; } }); hoere('auftauchen', d => { if (M && d.kraft > .4) { M.los++; } });
+hoere('absprung', d => { if (M && d.wer === S.ich.f) { M.spr++; if (d.rampe && M.t < 40 && !M.jung) { M.jung = true; S.begleite(0); } } }); hoere('landung', d => { if (M && d.wer === S.ich.f && d.rampe && M.t < 60 && !S.eroeffnung) { S.eroeffnung = { t: uhr.zeit + .6, x: d.x, z: d.z }; } }); hoere('landung', d => { if (d.kopf && d.wer === S.ich.f) { D.hin.kopf = 1; } }); hoere('drehung', () => { if (M) { M.roll++; } }); hoere('auftauchen', d => { if (M && d.kraft > .4) { M.los++; } });
 // helps on the very first metres: keeps the run-up straight and fast as long as nobody steers against it
 export function hilf(e, dt) {
     if (!M) { return e; } M.t += dt; const f = S.ich.f; if (Math.abs(e.lenk) > .2) { M.lenkt += dt; } if (e.schub) { M.schub += dt; } if (e.tauch) { M.tauch += dt; } if (M.t < 13 && !M.jung && f.z > 960) { if (M.lenkt < .25 && Math.abs(e.lenk) < .1) { e.lenk = clamp(f.yaw * 2.2 + f.x * .035, -1, 1); } if (M.t > .4 && f.modus === 'boden' && e.gas >= 0 && !e.tauch) { e.schub = true; f.schub = Math.max(f.schub, .5); } }
@@ -34,5 +35,7 @@ export function hilf(e, dt) {
 export function hinweise() {
     if (!M || !S.laeuft) { return; } const f = S.ich.f, luft = f.modus === 'luft'; let h = null; // hunting is new for everybody: shown until it has worked once
     if (S.einheiten && M.t > 12 && f.modus === 'boden' && (!D.kunst.vonunten || !Object.keys(D.schrott).length)) { let b = null, m = 130; for (const u of S.einheiten) { if (u.tot !== null || u.hub > 5) { continue; } const e = len(u.x - f.x, u.z - f.z); if (e < m) { m = e; b = u; } } if (b) { h = !Object.keys(D.schrott).length ? ['jagd', 'Rammen!'] : b.A.pt > 8 ? (f.tief > f.m.R ? ['los', 'Darunter loslassen!'] : ['tauch', 'Von unten!']) : null; } }
+    // gliding, header and racing are shown until each has worked once
+    if (!h && luft && f.luft > .55 && M.t > 22 && (!M.neu || M.roll)) { if (f.gleit > .7) { D.hin.gleit = 1; } if (!D.hin.gleit && f.schub > .15) { h = ['schub', 'Gleiten!']; } else if (D.hin.gleit && !D.hin.kopf && f.vy < 6) { h = ['tauch', 'Kopfsprung!']; } } if (!h && !luft && M.t > 20 && (D.begeg.wettritt || 0) < 3) { if (S.zeit > (M.nr || 0)) { M.nr = S.zeit + .4; M.geg = gegnerNah(S, f.x, f.z); } if (M.geg && !S.rennen) { h = ['ruf', 'Wettritt!']; } }
     if (!M.neu || h) { A.hinweis(...(h || [null])); return; } if (M.t < 9 && M.lenkt < .6) { h = ['lenk', 'Lenken']; } else if (luft && M.roll < 1 && f.luft > .35 && M.t > 6) { h = ['wisch', E.art === 'finger' ? 'Rechts wischen!' : 'Rollen!']; } else if (!luft && M.t > 15 && M.los < 1) { h = f.tief > f.m.R * .9 ? ['los', 'Loslassen!'] : ['tauch', 'Halten!']; } else if (!luft && M.los >= 1 && M.schub < .3 && f.schub > .5 && M.t > 24) { h = ['schub', 'Schub!']; } else if (S.klopfer && !D.begeg.klopfer) { for (const [x, z] of S.klopfer) { if (len(x - f.x, z - f.z) < 55) { h = ['ruf', 'Rufen!']; } } } if (M.t > 45 && M.los && M.roll) { D.neu = false; } A.hinweis(...(h || [null]));
 }

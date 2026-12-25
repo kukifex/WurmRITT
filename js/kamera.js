@@ -31,6 +31,6 @@ export class Kamera {
         { const zx = this.z.x - k.position.x, zy = this.z.y - k.position.y, zz = this.z.z - k.position.z, l = Math.hypot(zx, zz) || 1, rx = r.pos.x - k.position.x, rz = r.pos.z - k.position.z, rl = Math.max(1.5, Math.hypot(rx, rz)), w1 = Math.atan2(zy, l), w2 = Math.atan2(mix(r.pos.y, this.hoch, tief) + 1.7 - k.position.y, rl), m = k.fov * Math.PI / 180, w = clamp(w1, w2 - m * .30, w2 + m * .24); if (w !== w1) { this.z.y = k.position.y + Math.tan(clamp(w, -1.3, 1.3)) * l; } }
         k.up.set(0, 1, 0); k.lookAt(this.z);
         this.roll = folge(this.roll, -f.lenk * .055 * rel + (luft ? -(f.lenk || 0) * .05 : 0), 4, dt); k.rotateZ(this.roll + (noise(q * 11, 9) - .5) * be * .06);
-        const fz = 57 + (this.zug ? rel * rel * 17 + (f.schubt ? 7 : 0) : rel * 5) - eng * 2; this.fov = folge(this.fov, fz, 3.4, dt); const h = k.aspect < 1.2 ? this.fov * 1.15 : this.fov; if (Math.abs(k.fov - h) > .02) { k.fov = h; k.updateProjectionMatrix(); } k.updateMatrixWorld();
+        const fz = 57 + (this.zug ? rel * rel * 17 + (f.schubt ? 7 : 0) : rel * 5) - eng * 2; this.fov = folge(this.fov, fz + (f.fluss || 0) * 3 + (f.gleit || 0) * 4, 3.4, dt); const h = k.aspect < 1.2 ? this.fov * 1.15 : this.fov; if (Math.abs(k.fov - h) > .02) { k.fov = h; k.updateProjectionMatrix(); } k.updateMatrixWorld();
     }
 }

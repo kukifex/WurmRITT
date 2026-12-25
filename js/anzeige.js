@@ -4,7 +4,7 @@ import { E } from './eingabe.js';
 import { kette } from './jagd.js';
 import { hoere } from './ereignis.js';
 import { clamp, ss } from './mathe.js';
-const $ = id => document.getElementById(id), X = {}, alt = {}; for (const i of ['hud', 'tempo', 't-bogen', 't-zahl', 'wachs', 'w-bogen', 'w-stufe', 'w-text', 'k-schub', 's-bogen', 'schleier', 'hinweis', 'ansage', 'kunst', 'kette']) { X[i] = $(i); }
+const $ = id => document.getElementById(id), X = {}, alt = {}; for (const i of ['hud', 'tempo', 't-bogen', 't-zahl', 'wachs', 'w-bogen', 'w-stufe', 'w-text', 'k-schub', 's-bogen', 'schleier', 'hinweis', 'ansage', 'kunst', 'kette', 'f-bogen', 'rennen']) { X[i] = $(i); }
 const setz = (k, v, fn) => { if (alt[k] !== v) { alt[k] = v; fn(v); } };
 let bis = 0, wBis = 0; export const reihe = [];
 export function ansage(gross, klein = '', dauer = 2.6) { reihe.push([gross, klein, dauer]); }
@@ -23,6 +23,8 @@ export function setze(S, dt) {
     setz('wb', Math.round(anteil() * 200) / 2, v => X['w-bogen'].style.strokeDasharray = v + ' 100'); setz('ws', D.stufe + (sterne() ? '★' + sterne() : ''), v => { X['w-stufe'].textContent = v; X.wachs.classList.toggle('stern', String(v).length > 1); }); setz('wt', D.glimmer, v => { X['w-text'].textContent = v + ' Glimmer'; }); setz('wz', performance.now() < wBis, v => X.wachs.classList.toggle('zeigt', v));
     // chain of wrecked machines: number and the time left for the next one
     { const k = kette.n > 1 ? kette.n : 0; setz('kn', k, v => { X.kette.classList.toggle('an', !!v); if (v) { X.kette.firstElementChild.textContent = v + '×'; X.kette.classList.remove('neu'); void X.kette.offsetWidth; X.kette.classList.add('neu'); } }); if (k) { setz('kb', Math.round(clamp((kette.bis - S.zeit) / 10) * 50) * 2, v => { X.kette.lastElementChild.firstElementChild.style.width = v + '%'; }); } }
+    setz('fb', Math.round(f.fluss * 50) * 2, v => { X['f-bogen'].style.strokeDasharray = v + ' 100'; X['f-bogen'].style.opacity = v > 1 ? 1 : 0; }); setz('ff', f.fluss > .9, v => X.tempo.classList.toggle('fluss', v));
+    { const w = S.rennen, q = X.rennen; setz('rn', w ? w.name : '', v => { q.classList.toggle('an', !!v); if (v) { q.firstElementChild.textContent = 'Wettritt: ' + v; } }); if (w) { setz('ri', Math.round(w.ich * 250) / 2.5, v => { q.lastElementChild.lastElementChild.style.left = v + '%'; }); setz('re', Math.round(w.er * 250) / 2.5, v => { q.lastElementChild.firstElementChild.style.left = v + '%'; }); } }
     setz('art', E.art, v => { document.body.classList.toggle('maus', v === 'maus' || v === 'tasten' || v === 'pad'); });
     if (bis > 0) { bis -= dt; if (bis <= 0) { X.ansage.classList.remove('an'); bis = -.45; } } else if (bis < 0) { bis = Math.min(0, bis + dt); } else if (reihe.length) { const [g, k, d] = reihe.shift(); X.ansage.innerHTML = '<small></small><strong></strong>'; X.ansage.firstChild.textContent = k; X.ansage.lastChild.textContent = g; X.ansage.classList.add('an'); bis = d; }
 }

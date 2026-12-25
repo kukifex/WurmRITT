@@ -75,18 +75,20 @@ export class Gelaende {
         const uE = { value: new T.Vector4(1, 0, 0, this.n / 2) }, eigene = { uE, tNeig: { value: tNeig }, tMaske: { value: tMaske }, tRippel: { value: this.tRippel }, uGlimmer: this.uGlimmer, uKL: kristallLicht, uKF: kristallFarbe };
         const mat = stoff(new T.MeshLambertMaterial({ color: 0xffffff }), {
             name: 'sand', uniforms: eigene, defines: { SAND: 1 },
-            vpars: `uniform vec4 uE;uniform sampler2D tSpur;uniform vec2 uSpurM;uniform vec4 uBeule[8];uniform vec3 uSonne;varying vec2 vNeig;varying float vSchatt;varying vec3 vWe;\n${HOEHE}`,
+            vpars: `uniform vec4 uE;uniform sampler2D tSpur;uniform vec2 uSpurM;uniform vec4 uBeule[8],uWelle[4];uniform vec3 uSonne;varying vec2 vNeig;varying float vWell;varying float vSchatt;varying vec3 vWe;\n${HOEHE}`,
             normalV: `vec3 objectNormal=vec3(0.,1.,0.);`,
             vert: `vec2 gi=position.xz;float mo=smoothstep(.58,.82,max(abs(gi.x),abs(gi.y))/uE.w);gi-=(gi-2.*floor(gi*.5))*mo;vec2 xz=gi*uE.x+uE.yz;
                 float hh=uE.x<20.?hFein(xz):hLin(xz);vSchatt=gelSchatten(vec3(xz.x,hh+.25,xz.y),uSonne,2.2);
                 vec2 sd=abs(xz-uSpurM);float sw=1.-smoothstep(108.,124.,max(sd.x,sd.y));vec4 sp=textureLod(tSpur,xz/${SPUR_M}.,0.)*sw;hh+=(sp.g*(1.-sp.r)-sp.r)*${TIEF}.;
                 vNeig=vec2(0.);for(int i=0;i<8;i++){vec4 b=uBeule[i];vec2 d=xz-b.xy;float q=dot(d,d)/(b.w*b.w);if(q<9.){float v=b.z*exp(-q);hh+=v;vNeig+=v*-2.*d/(b.w*b.w);}}
+                // rings that run through the sand after an impact
+                vWell=0.;for(int i=0;i<4;i++){vec4 w=uWelle[i];if(w.w>.01){vec2 d=xz-w.xy;float l=length(d)+.01,br=2.2+w.z*.07,e=(l-w.z)/br;if(abs(e)<3.){float v=w.w*exp(-e*e);hh+=v;vNeig+=d/l*(-2.*e*v/br);vWell+=v;}}}
                 vec3 transformed=vec3(xz.x,hh,xz.y);`,
-            pars: `uniform sampler2D tNeig,tMaske,tRippel,tSpur,tOben;uniform vec4 uKL[10];uniform vec3 uKF[10];uniform vec2 uSpurM,uWind;uniform float uSturm,uGlimmer,uNacht,uTempo;uniform vec3 uMitte;varying vec2 vNeig;varying float vSchatt;
+            pars: `uniform sampler2D tNeig,tMaske,tRippel,tSpur,tOben;uniform vec4 uKL[10];uniform vec3 uKF[10];uniform vec2 uSpurM,uWind;uniform float uSturm,uGlimmer,uNacht,uTempo,uBoe;varying float vWell;float frisch;uniform vec3 uMitte;varying vec2 vNeig;varying float vSchatt;
                 vec4 mk;float ent,glanzS;vec3 nW;`,
             farbe: `ent=length(vWelt-cameraPosition);vec2 xz=vWelt.xz;vec2 uvW=(xz+${HALB + 1}.)/${WELT}.;mk=texture2D(tMaske,uvW);vec2 ne=texture2D(tNeig,uvW).rg+vNeig;
                 vec2 sd=abs(xz-uSpurM);float sw=1.-smoothstep(108.,124.,max(sd.x,sd.y));vec2 su=xz/${SPUR_M}.;const float se=1./${SPUR_N}.;vec4 s0=texture2D(tSpur,su),s1=texture2D(tSpur,su+vec2(se,0.)),s2=texture2D(tSpur,su+vec2(0.,se));
-                float d0=s0.g*(1.-s0.r)-s0.r;ne+=vec2(s1.g*(1.-s1.r)-s1.r-d0,s2.g*(1.-s2.r)-s2.r-d0)*${TIEF * 2}.*sw;float spur=max(s0.r,s0.g)*sw;
+                float d0=s0.g*(1.-s0.r)-s0.r;ne+=vec2(s1.g*(1.-s1.r)-s1.r-d0,s2.g*(1.-s2.r)-s2.r-d0)*${TIEF * 2}.*sw;float spur=max(s0.r,s0.g)*sw;frisch=s0.b*sw;
                 float steil=length(ne);float nah=exp(-ent*.012),mittel=exp(-ent*.0035);vec4 g1=rx4(xz*.0021),g2=rx4(xz*.017);float gr=g1.r*.62+g2.g*.38;
                 // ripples in two sizes, turned with the terrain; they fade on steep slopes, on salt and in fresh tracks
                 float rs=(1.-smoothstep(.34,.6,steil))*(1.-mk.g)*(1.-.85*smoothstep(.02,.12,spur))*(1.-.8*mk.a);vec2 ru=vec2(xz.x*.8+xz.y*.6,-xz.x*.6+xz.y*.8);
@@ -100,8 +102,10 @@ export class Gelaende {
                 {vec2 pf=xz*.145+g2.rg*.22;vec2 pz=floor(pf),pq=abs(fract(pf+vec2(0.,mod(pz.x,2.)*.5))-.5);float fu=smoothstep(.40,.49,max(pq.x,pq.y));float da=mk.a*smoothstep(.45,.62,g2.r+mk.a*.22)*(1.-smoothstep(.01,.06,spur));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.28,.17)*(.8+.5*rx(xz*.09))*(1.-.55*fu),da*.75);nW=normalize(nW+vec3(0.,da*.6,0.));}
                 // salt: pale crust with cracks, shines
                 {vec2 zf=xz*.11;float a=rx4(zf*.23).a,b=rx4(zf*.23+.31).g;float ri=smoothstep(.028,.0,abs(a-b))*.55+smoothstep(.016,0.,abs(rx(xz*.09)-.5))*.35;float sa=smoothstep(.35,.7,mk.g+(g2.r-.45)*.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.575,.455)*(1.-ri*.6*exp(-ent*.004)),sa);glanzS=sa*(1.-ri);nW=normalize(mix(nW,vec3(0.,1.,0.)+vec3(st.x,0.,st.y)*.12,sa*.9));}
+                // crest of a wave: fresh, paler sand
+                diffuseColor.rgb*=1.+.30*clamp(vWell,0.,1.6);
                 // sheets of blown sand running with the wind
-                {vec2 wq=vec2(dot(xz,uWind),dot(xz,vec2(-uWind.y,uWind.x)));float wf=smoothstep(.50,.72,rx(vec2(wq.x*.0062-uZeit*.085,wq.y*.031)))*smoothstep(.38,.62,rx(vec2(wq.x*.021-uZeit*.31,wq.y*.11)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.62,.31),wf*(.20+.5*uSturm)*(1.-mk.g*.4));}`,
+                {vec2 wq=vec2(dot(xz,uWind),dot(xz,vec2(-uWind.y,uWind.x)));float wf=smoothstep(.50,.72,rx(vec2(wq.x*.0062-uZeit*.085,wq.y*.031)))*smoothstep(.38,.62,rx(vec2(wq.x*.021-uZeit*.31,wq.y*.11)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.62,.31),wf*(.20+.5*uSturm+.42*uBoe)*(1.-mk.g*.4));}`,
             normal: `normal=normalize((viewMatrix*vec4(nW,0.)).xyz);`,
             ende: `{float dach=texture2D(tOben,(vWelt.xz+${HALB}.)/${WELT}.).r*128.-28.5;float zu=smoothstep(6.,16.,dach-vWelt.y);vec2 hz=vWelt.xz-vec2(350.,-702.);vec2 he=hz/vec2(205.,178.);zu=max(zu,step(dot(he,he),.82));if(zu>.01){vec3 kl=vec3(0.);if(dot(hz,hz)<67600.){float tuer=min(min(length(vWelt.xz-vec2(330.,-500.)),length(vWelt.xz-vec2(285.,-905.))),min(length(vWelt.xz-vec2(585.,-675.)),length(vWelt.xz-vec2(130.,-690.))));zu*=smoothstep(8.,60.,tuer);for(int i=0;i<10;i++){vec3 d=uKL[i].xyz-vWelt;float e=dot(d,d);kl+=uKF[i]*(.35+.65*max(dot(normalize(d),nW),0.))/(1.+e*uKL[i].w);}outgoingLight=outgoingLight*(1.-.88*zu)+diffuseColor.rgb*kl*.34*zu;float sl=smoothstep(12.,4.,length(vWelt.xz-vec2(352.,-716.)))+smoothstep(10.,3.,length(vWelt.xz-vec2(384.,-682.)))+smoothstep(8.,2.,length(vWelt.xz-vec2(338.,-668.)));outgoingLight+=diffuseColor.rgb*mix(vec3(2.1,1.45,.85),vec3(.35,.45,.8),uNacht)*sl*(1.-uSturm*.7);}else outgoingLight*=1.-.35*zu;}}
                 {vec3 bl=normalize(vWelt-cameraPosition);
@@ -109,6 +113,8 @@ export class Gelaende {
                 float hs=dot(nW,normalize(uSonne-bl));vec2 kz=floor(vWelt.xz*26.);float zu=fract(sin(dot(mod(kz,vec2(913.,751.)),vec2(12.9898,78.233)))*43758.5453);float fl=step(.9955,zu)*smoothstep(.80,.985,hs+zu*.04-.02)*exp(-ent*.045);
                 float re=pow(max(dot(reflect(bl,nW),uSonne),0.),9.)*.16;vec3 sf=directionalLights[0].color*vSchatt;outgoingLight+=sf*(fl*.8*(1.-mk.g)+re*vec3(1.,.72,.45)*(1.-mk.g));
                 if(glanzS>.01){vec3 rf=reflect(bl,nW);float fr=pow(1.-max(dot(-bl,nW),0.),4.);outgoingLight=mix(outgoingLight,mix(dunst(normalize(vec3(rf.x,0.,rf.z))),uMitte,smoothstep(0.,.4,rf.y)),glanzS*(.10+.62*fr));outgoingLight+=sf*pow(max(dot(rf,uSonne),0.),90.)*glanzS*.9;}
+                // at night freshly stirred sand glows for a while, like the sea
+                if(uNacht>.02&&frisch+vWell>.004){float ko=.35+.9*rx4(vWelt.xz*.13+uZeit*.004).b*rx(vWelt.xz*.05);float fu=step(.93,zu)*2.2*exp(-ent*.03);outgoingLight+=vec3(.03,.62,.95)*(frisch*frisch*(ko*ko*1.1+fu)*.42+min(vWell,1.)*.20)*uNacht;}
                 // glimmer: veins that breathe with light
                 if(mk.b>.01){float a=rx4(vWelt.xz*.0105).r,b=rx4(vWelt.xz*.0105+.43).g;float ad=smoothstep(.036,.004,abs(a-b))*mk.b;float kn=step(.965,rx4(vWelt.xz*.19).b*.6+zu*.42)*mk.b*exp(-ent*.02);float pu=.65+.35*sin(uZeit*1.3+a*40.);outgoingLight+=(vec3(1.15,.13,.72)*ad*pu*(1.0+uNacht*1.1)+vec3(1.4,.45,1.1)*kn*1.5)*uGlimmer;}
             }`
@@ -125,9 +131,9 @@ export class Gelaende {
         this.sA = new T.InstancedBufferAttribute(new Float32Array(M * 4), 4); this.sB = new T.InstancedBufferAttribute(new Float32Array(M * 4), 4); this.sA.setUsage(T.DynamicDrawUsage); this.sB.setUsage(T.DynamicDrawUsage); g.setAttribute('aS', this.sA); g.setAttribute('aW', this.sB);
         const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, transparent: true, blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, uniforms: { tRausch: U.tRausch },
             vertexShader: `attribute vec4 aS,aW;varying vec2 p;varying vec4 s,w;void main(){vec2 a=min(aS.xy,aS.zw)-aW.x*2.1,b=max(aS.xy,aS.zw)+aW.x*2.1;p=mix(a,b,position.xy*.5+.5);s=aS;w=aW;vec2 o=floor((a+b)*.5/${SPUR_M}.)*${SPUR_M}.+vec2(aW.w>1.5?1.:0.,mod(aW.w,2.)>.5?1.:0.)*0.;vec2 q=(p-o)/${SPUR_M}.;q+=vec2(aW.w>1.5?((a+b).x*.5-o.x>${SPUR_M / 2}.?-1.:1.):0.,mod(aW.w,2.)>.5?((a+b).y*.5-o.y>${SPUR_M / 2}.?-1.:1.):0.);gl_Position=vec4(q*2.-1.,0.,1.);}`,
-            fragmentShader: `uniform sampler2D tRausch;varying vec2 p;varying vec4 s,w;void main(){vec2 d=s.zw-s.xy;float h=clamp(dot(p-s.xy,d)/max(dot(d,d),1e-4),0.,1.);float e=length(p-s.xy-d*h)/w.x;float n=texture2D(tRausch,p*.031,2.5).r-.47;e+=n*.5;float t=1.-smoothstep(.25,.95,e);float b=exp(-pow((e-1.12)/.30,2.))*(1.+n*1.1);gl_FragColor=vec4(t*w.y,b*w.z,0.,1.);}` });
+            fragmentShader: `uniform sampler2D tRausch;varying vec2 p;varying vec4 s,w;void main(){vec2 d=s.zw-s.xy;float h=clamp(dot(p-s.xy,d)/max(dot(d,d),1e-4),0.,1.);float e=length(p-s.xy-d*h)/w.x;float n=texture2D(tRausch,p*.031,2.5).r-.47;e+=n*.5;float t=1.-smoothstep(.25,.95,e);float b=exp(-pow((e-1.12)/.30,2.))*(1.+n*1.1);gl_FragColor=vec4(t*w.y,b*w.z,min(1.,max(t,b)),1.);}` });
         this.sMesh = new T.Mesh(g, m); this.sMesh.frustumCulled = false; this.sN = 0; this.sG = g; g.instanceCount = 0; this.sS = new T.Scene(); this.sS.add(this.sMesh);
-        this.wK = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.wS = new T.Scene(); this.wM = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, transparent: true, blending: T.CustomBlending, blendEquation: T.ReverseSubtractEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(1./255.,1./255.,0.,0.);}' })); this.wM.frustumCulled = false; this.wS.add(this.wM);
+        this.wK = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.wS = new T.Scene(); this.wM = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, transparent: true, blending: T.CustomBlending, blendEquation: T.ReverseSubtractEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(1./255.,1./255.,7./255.,0.);}' })); this.wM.frustumCulled = false; this.wS.add(this.wM);
         this.sx = null; this.weh = 0; const R = this.R, a = R.getRenderTarget(); R.setRenderTarget(this.ziel); R.setClearColor(0, 0); R.clear(); R.setRenderTarget(a);
     }
     spurRuecken(x, z) {
