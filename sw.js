@@ -1,8 +1,24 @@
 /* WurmRITT - sw.js: offline. The app files are stored at installation; a new version replaces them.
    VERSION, STAND and the list are written by tools\Update-Dateilisten.ps1 - do not edit by hand. */
-var VERSION = '1.0.0';
-var STAND = 'b084d14f98';
+var VERSION = '1.0.1';
+var STAND = 'f373e175c5';
 var KERN = 'wurmritt-' + VERSION + '-' + STAND;
+var GROSS_LAGER = 'wurmritt-gross';     // models and three.js survive app updates: kept under their checksum, fetched only when they change
+var GROSS = {
+    /* GROSS-ANFANG */
+    'lib/three.core.js': 'd1b399088423',
+    'lib/three.module.js': '39285d39d35c',
+    'modelle/bauten.bin': '39e656a96aab',
+    'modelle/fels.bin': '8770b8e327b6',
+    'modelle/figur.bin': '2ddf02ecb6ff',
+    'modelle/hoehe.bin': '45ddbaf2963d',
+    'modelle/hoehle.bin': 'cb2bd8afaea6',
+    'modelle/maschine.bin': '66f02258b22d',
+    'modelle/oben.bin': '04c73d31bf4d',
+    'modelle/schlucht.bin': '13789b526902',
+    'modelle/wrack.bin': '199586fa63c5'
+    /* GROSS-ENDE */
+};
 var LISTE = [
     /* LISTE-ANFANG */
     './',
@@ -56,31 +72,25 @@ var LISTE = [
     'js/zustand.js',
     'kukifex.json',
     'lib/three-LICENSE.txt',
-    'lib/three.core.js',
-    'lib/three.module.js',
-    'manifest.webmanifest',
-    'modelle/bauten.bin',
-    'modelle/fels.bin',
-    'modelle/figur.bin',
-    'modelle/hoehe.bin',
-    'modelle/hoehle.bin',
-    'modelle/maschine.bin',
-    'modelle/oben.bin',
-    'modelle/schlucht.bin',
-    'modelle/wrack.bin'
+    'manifest.webmanifest'
     /* LISTE-ENDE */
 ];
 
+function schluessel(f) { return f + '?h=' + GROSS[f]; }
 self.addEventListener('install', function (ev) {
-    ev.waitUntil(caches.open(KERN).then(function (c) { return c.addAll(LISTE.map(function (u) { return new Request(u, { cache: 'reload' }); }));   // past the browser cache: never mix files of two versions
-    }).then(function () { return self.skipWaiting(); }));
+    ev.waitUntil(Promise.all([
+        caches.open(KERN).then(function (c) { return c.addAll(LISTE.map(function (u) { return new Request(u, { cache: 'reload' }); })); }),   // past the browser cache: never mix files of two versions
+        caches.open(GROSS_LAGER).then(function (c) { return Promise.all(Object.keys(GROSS).map(function (f) { var s = schluessel(f); return c.match(s).then(function (da) { return da ? null : c.add(new Request(s, { cache: 'reload' })); }); })); })
+    ]).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (ev) {
     var gabAlte = false;
     ev.waitUntil(caches.keys().then(function (namen) {
         return Promise.all(namen.map(function (n) {
-            if (n !== KERN && n.indexOf('wurmritt-') === 0) { gabAlte = true; return caches.delete(n); }
+            if (n !== KERN && n !== GROSS_LAGER && n.indexOf('wurmritt-') === 0) { gabAlte = true; return caches.delete(n); }
         }));
+    }).then(function () {        // big files of older versions go
+        return caches.open(GROSS_LAGER).then(function (c) { return c.keys().then(function (l) { var an = Object.keys(GROSS).map(function (f) { return new URL(schluessel(f), self.location.href).href; }); return Promise.all(l.map(function (r) { return an.indexOf(r.url) < 0 ? c.delete(r) : null; })); }); });
     }).then(function () { return self.clients.claim(); }).then(function () { return gabAlte ? alteSeiten() : null; }));
 });
 // Pages of versions before frisch.js do not know how to renew themselves: whoever does not answer is loaded again, once.
@@ -100,6 +110,8 @@ self.addEventListener('fetch', function (ev) {
     if (anfrage.method !== 'GET') { return; }
     var url = new URL(anfrage.url);
     if (url.origin !== self.location.origin || /\/sw\.js$/.test(url.pathname)) { return; }      // sw.js = the question for a new version
+    var rel = url.pathname.slice(new URL('./', self.location.href).pathname.length);
+    if (GROSS[rel]) { ev.respondWith(caches.open(GROSS_LAGER).then(function (c) { return c.match(schluessel(rel)); }).then(function (da) { return da || fetch(anfrage); })); return; }
     ev.respondWith(caches.match(anfrage, { ignoreSearch: true }).then(function (treffer) {
         if (treffer) { return treffer; }
         return fetch(anfrage).then(function (antwort) {

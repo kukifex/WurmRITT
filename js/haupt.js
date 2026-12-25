@@ -48,10 +48,13 @@ function weiter() { if (!pause) { return; } pause = false; letzte = 0; if (ton) 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { sichere(); if (ton) { ton.c.suspend().catch(() => { }); } if (laeuft && !pause) { anhalten(() => Menue.auf()); } } else if (ton) { ton.c.resume().catch(() => { }); } }); addEventListener('pagehide', sichere); setInterval(() => { if (laeuft && !pause) { sichere(); } }, 20000);
 
 // ---------- main loop: fixed physics steps, fitted to the refresh rate of the display ----------
-let letzte = 0, rest = 0, hz = [], schrittZeit = DT, soll = 16.7;
+let sparsam = 0, letzte = 0, rest = 0, hz = [], schrittZeit = DT, soll = 16.7;
 function takten(ms) { if (hz.length < 50) { hz.push(ms); return; } if (hz.fertig) { return; } hz.fertig = true; const s = [...hz].sort((a, b) => a - b), m = s[s.length >> 2]; const r = 1000 / m; if (r > 50) { const n = Math.max(1, Math.round(r / 62)); schrittZeit = clamp(n / r, 1 / 90, 1 / 48); soll = n * m; } }
 function takt(jetzt) {
-    requestAnimationFrame(takt); if (document.hidden) { letzte = 0; return; } let ms = letzte ? jetzt - letzte : 16.7; if (ms > 400) { ms = 16.7; } takten(ms); if (pause) { letzte = jetzt; return; } letzte = jetzt; rest += ms / 1000; const st = schrittZeit; if (rest < st * .72) { return; } let n = Math.max(1, Math.round(rest / st)); if (n > 5) { n = 5; rest = n * st; } rest = clamp(rest - n * st, -st * .5, st * .5);
+    requestAnimationFrame(takt); if (document.hidden) { letzte = 0; return; } let ms = letzte ? jetzt - letzte : 16.7; if (ms > 400) { ms = 16.7; } takten(ms); if (pause) { letzte = jetzt; return; }
+    // a new version is being fetched while the title runs: draw rarely, otherwise the browser puts the new worker off
+    if (!laeuft && !S.einst && window.FRISCH && window.FRISCH.zustand === 'laedt') { if (jetzt - sparsam < 1500) { return; } sparsam = jetzt; }
+    letzte = jetzt; rest += ms / 1000; const st = schrittZeit; if (rest < st * .72) { return; } let n = Math.max(1, Math.round(rest / st)); if (n > 5) { n = 5; rest = n * st; } rest = clamp(rest - n * st, -st * .5, st * .5);
     let e = laeuft ? Ein.lies() : null; for (let i = 0; i < n; i++) { if (laeuft) { e = S.auto ? Object.assign(e, autoEingabe(S.ich.f, S.auto)) : Abl.hilf(e, st); schritt(e, st); Ein.verbraucht(); } else if (S.einst) { schritt(ANROLL, st); } else { const t = S.titelEin && S.titelEin(); schritt(t ? autoEingabe(S.ich.f, t) : null, st); } }
     const dt = n * st; if (laeuft) { S.kam.schau(Ein.E.schauX, Ein.E.schauY); if (!Ein.E.schauX && !Ein.E.schauY) { /* swings back by itself */ } else { S.kam.ruhe = 0; } Ein.E.schauX = Ein.E.schauY = 0; Abl.hinweise(); } bild(dt); zeichne(dt); hoeren(dt); if (laeuft) { Anz.setze(S, dt); } sek += dt; if (sek > 1) { sek = 0; if (laeuft) { woBin(); neuFrei(); } } Guete.misst(S, ms * Math.max(1, Math.round(soll / Math.max(1, ms))), Math.max(soll, 16.6), passe);
 } let sek = 0; const ANROLL = { lenk: 0, gas: 0, tauch: false, schub: false, roll: 0, figur: 0, ruf: false };
@@ -72,5 +75,7 @@ async function los() {
     // all shaders are compiled before the first picture is shown
     bild(DT); S.marken.push(['bild', Math.round(performance.now())]); try { if (S.R.compileAsync) { await S.R.compileAsync(S.szene, S.kam.k); } } catch (e) { S.R.compile(S.szene, S.kam.k); } S.marken.push(['shader', Math.round(performance.now())]); zeichne(DT); S.marken.push(['gemalt', Math.round(performance.now())]); const o = PA.get('ort'); if (PA.has('auto') || o) { S.auto = PA.has('auto') ? { ziel: o ? [ort(o).x, ort(o).z] : [0, -600], wild: true } : null; $('start').hidden = true; laeuft = S.laeuft = true; S.kameraFrei = null; S.ich.r.zeige(true); S.ich.f.setzeGroesse(+(PA.get('g') || D.groesse)); if (o) { const q = ort(o), w = q.x > 0 ? 1 : -1; S.ich.f.stelle(q.x - w * 0, q.z + q.r + 60, 0); } else { S.ich.f.stelle(0, 1338, 0); } Anz.zeige(true); if (S.auto) { S.teile.push({ schritt() { const a = S.auto; if (a.da) { a.da = false; a.i = ((a.i || 0) + 5) % 12; a.ziel = [ORTE[a.i].x, ORTE[a.i].z]; a.nah = 90; } } }); } }
     document.body.classList.remove('laedt'); $('lade').classList.add('weg'); $('k-los').disabled = false; requestAnimationFrame(takt);
+    // the question for a new version may have run out of time while the world was built: ask once more
+    setTimeout(() => { if (window.FRISCH && window.FRISCH.zustand === 'offline' && navigator.onLine) { window.FRISCH.pruefe(); } }, 1500);
 }
 los();
