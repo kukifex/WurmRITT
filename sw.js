@@ -1,7 +1,7 @@
 /* WurmRITT - sw.js: offline. The app files are stored at installation; a new version replaces them.
    VERSION, STAND and the list are written by tools\Update-Dateilisten.ps1 - do not edit by hand. */
-var VERSION = '1.0.1';
-var STAND = 'f373e175c5';
+var VERSION = '1.0.2';
+var STAND = 'b06856c245';
 var KERN = 'wurmritt-' + VERSION + '-' + STAND;
 var GROSS_LAGER = 'wurmritt-gross';     // models and three.js survive app updates: kept under their checksum, fetched only when they change
 var GROSS = {
