@@ -14,10 +14,10 @@ export function mass(g) { const i = clamp(Math.floor(g), 1, 4), f = clamp(g - i)
 
 export class Fahrt {
     constructor(koerper, { nr = 0, still = false } = {}) {
-        Object.assign(this, { k: koerper, nr, still, x: 0, y: 0, z: 0, yaw: 0, v: 0, vy: 0, modus: 'boden', tief: 0, tauchZeit: 0, schub: .6, schubt: false, lenk: 0, gas: 0, roll: 0, rollV: 0, rollZiel: 0, neig: 0, luft: 0, hoch: 0, ab: null, feder: 0, federV: 0, stoss: 0, tricks: [], trick: null, tempoZeit: 1, zeitlupe: 0, sog: 0, ruf: 0, fest: 0, zwang: 0, auf: 0, wach: 0, strecke: 0, salz: 0, laut: 0 });
+        Object.assign(this, { k: koerper, nr, still, x: 0, y: 0, z: 0, yaw: 0, v: 0, vy: 0, modus: 'boden', tief: 0, tauchZeit: 0, schub: .6, schubt: false, lenk: 0, gas: 0, roll: 0, rollV: 0, rollZiel: 0, neig: 0, luft: 0, hoch: 0, ab: null, feder: 0, federV: 0, stoss: 0, tricks: [], trick: null, tempoZeit: 1, zeitlupe: 0, sog: 0, ruf: 0, fest: 0, zwang: 0, sterne: 0, auf: 0, wach: 0, strecke: 0, salz: 0, laut: 0 });
         this.setzeGroesse(1);
     }
-    setzeGroesse(g) { this.groesse = g; this.m = mass(g); this.k.masse(this.m.R, this.m.L); this.sitz = clamp(this.m.L * .215, 4.6, 40); }
+    setzeGroesse(g) { this.groesse = g; this.m = mass(g); this.m.vm *= 1 + .02 * Math.min(10, this.sterne || 0); this.k.masse(this.m.R, this.m.L); this.sitz = clamp(this.m.L * .215, 4.6, 40); }
     stelle(x, z, yaw) { this.x = x; this.z = z; this.yaw = yaw; this.y = grund(x, z) + this.m.R * .25; this.vy = 0; this.modus = 'boden'; this.tief = 0; const dx = -Math.sin(yaw), dz = -Math.cos(yaw), R = this.m.R; this.k.lege(x, this.y, z, dx, dz, (a, b) => hoehe(a, b) + R * .25); }
     sag(art, d = {}) { if (!this.still) { d.wer = this; melde(art, d); } }
 
@@ -65,7 +65,7 @@ export class Fahrt {
         // mouth: open when calling and bursting out, otherwise nearly closed
         const auf = this.ruf > .3 ? 1 : this.modus === 'luft' && this.vy > 2 ? .8 : .06 + .05 * Math.sin(this.strecke * .11); this.auf += (auf - this.auf) * Math.min(1, dt0 * 6); this.schreibe(fx, fz, dt);
     }
-    beginnLuft(art, kraft, rampe) { this.luft = 0; this.hoch = 0; this.tricks = []; this.rollZiel = 0; this.roll = winkel(this.roll); this.rollV = 0; this.ab = { x: this.x, z: this.z, y: this.y, rampe }; if (rampe) { this.schub = Math.min(1, this.schub + .25); } this.zeitlupe = this.vy > 13 ? .42 : 0; this.sag(art, { x: this.x, y: this.y, z: this.z, R: this.m.R, v: this.v, vy: this.vy, kraft, rampe }); }
+    beginnLuft(art, kraft, rampe) { this.luft = 0; this.abArt = art; this.hoch = 0; this.tricks = []; this.rollZiel = 0; this.roll = winkel(this.roll); this.rollV = 0; this.ab = { x: this.x, z: this.z, y: this.y, rampe }; if (rampe) { this.schub = Math.min(1, this.schub + .25); } this.zeitlupe = this.vy > 13 ? .42 : 0; this.sag(art, { x: this.x, y: this.y, z: this.z, R: this.m.R, v: this.v, vy: this.vy, kraft, rampe }); }
     lande(gz, yb, fx, fz, tauch) {
         const R = this.m.R, w = Math.max(2, R), steig = (grund(this.x + fx * w, this.z + fz * w, this.y) - grund(this.x - fx * w, this.z - fz * w, this.y)) / (2 * w), bahn = Math.atan2(this.vy, Math.max(6, this.v)), wucht = Math.max(0, steig * this.v - this.vy);
         // clean = the path fits the slope; gives extra speed and boost
@@ -73,7 +73,7 @@ export class Fahrt {
         this.schub = Math.min(1, this.schub + clamp(this.luft * .09 + sauber * .16 + this.tricks.length * .12, 0, .6)); this.modus = 'boden'; this.y = yb; this.vy = clamp(steig * this.v, -30, 30); this.federV = -clamp(wucht * .55, 0, 9 + R * 1.6) * (.6 + R * .10); this.stoss = clamp(wucht / 26); this.tief = 0; this.zeitlupe = 0; this.roll = winkel(this.roll);
         this.sag('landung', { x: this.x, y: gz, z: this.z, R, v: this.v, wucht, sauber, luft: this.luft, hoch: this.hoch, weit, tricks: this.tricks, rampe: this.ab.rampe, tor: this.torJetzt }); this.torJetzt = false; if (tauch) { this.tief = R * .4; }
     }
-    imFels() { for (const k of naheKoerper(this.x, this.z)) { if (!k.aus && !k.weich && k.d(this.x, hoehe(this.x, this.z) + this.m.R * .6, this.z) < this.m.R * .8) { return true; } } return false; }
+    imFels() { for (const k of naheKoerper(this.x, this.z)) { if (!k.aus && !k.weich && !k.masch && k.d(this.x, hoehe(this.x, this.z) + this.m.R * .6, this.z) < this.m.R * .8) { return true; } } return false; }
     bewege(fx, fz, dt) {
         const x0 = this.x, z0 = this.z, R = this.m.R; this.x += fx * this.v * dt; this.z += fz * this.v * dt; this.strecke += this.v * dt;
         const unter = this.modus === 'boden' && this.tief > R * 1.3; if (!unter) {

@@ -10,7 +10,7 @@ export class Kamera {
     // the player looks around: dx, dy in screen heights; swings back after a moment
     schau(dx, dy) { this.drehZ = clamp(this.drehZ - dx * 3.4, -3.1, 3.1); this.kippZ = clamp(this.kippZ + dy * 1.7, -.35, .9); this.ruhe = 0; }
     setze(f, r, dt, stand) {
-        this.t += dt; this.ruhe += dt; if (this.ruhe > 1.4) { this.drehZ = folge(this.drehZ, 0, 2, dt); this.kippZ = folge(this.kippZ, 0, 2, dt); } this.dreh = folge(this.dreh, this.drehZ, 12, dt); this.kipp = folge(this.kipp, this.kippZ, 12, dt);
+        this.t += dt; this.ruhe += dt; const bl = this.blick; if (bl) { bl.t -= dt; const w0 = Math.atan2(-(bl.x - r.pos.x), -(bl.z - r.pos.z)), w = winkel(w0 - this.yaw); if (bl.t < 0 || this.ruhe < .3) { this.blick = null; } else { this.drehZ = clamp(w, -2.7, 2.7) * bl.k; this.kippZ = .10; this.dreh = folge(this.dreh, this.drehZ, 9, dt); } } else if (this.ruhe > 1.4) { this.drehZ = folge(this.drehZ, 0, 2, dt); this.kippZ = folge(this.kippZ, 0, 2, dt); } this.dreh = folge(this.dreh, this.drehZ, 12, dt); this.kipp = folge(this.kipp, this.kippZ, 12, dt);
         const R = f.m.R, vn = clamp(f.v / 95), rel = clamp(f.v / f.m.vm), luft = f.modus === 'luft', tief = ss(R * .6, R * 1.7, f.tief), k = this.k, still = ss(5, 0, f.v);
         // direction: between the rider's place and the head, so that curves are seen early
         const K = f.k.kopf, w0 = Math.atan2(-(K[0] - r.pos.x), -(K[2] - r.pos.z)), ziel = f.yaw + winkel(w0 - f.yaw) * .55; if (this.erst) { this.yaw = ziel; } this.yaw += winkel(ziel - this.yaw) * (1 - Math.exp(-(3.2 + rel * 1.2) * dt));

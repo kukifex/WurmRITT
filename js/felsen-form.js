@@ -1,7 +1,7 @@
 // felsen-form.js - shapes of rocks, canyon, caves, ribs and wreck as distance functions. The builder adds the rough surface and makes
 // the meshes; the game uses the same plain shapes for bumping, camera and sound. World metres, y relative to the given base height.
 import { clamp, ss, mix, noise, fbm, len, sMin, sMax, kapsel, quader, zuLinie, wuerfel } from './mathe.js';
-import { SCHLUCHT, SCHLUCHT_LANG, SCHLUCHT_BREITE, TUNNEL, HALLE, ORTE, RAMPEN, RAND, ort, vor } from './orte-daten.js';
+import { FELDER, SCHLUCHT, SCHLUCHT_LANG, SCHLUCHT_BREITE, TUNNEL, HALLE, ORTE, RAMPEN, RAND, ort, vor } from './orte-daten.js';
 
 // ---------- single rocks: unit models, placed many times (x, z, kind, size, height, turn) ----------
 export const ARTEN = { tafel: { r: 30, h: 46 }, turm: { r: 13, h: 58 }, nadel: { r: 6, h: 44 }, block: { r: 9, h: 11 }, bogen: { r: 52, h: 70 } };
@@ -18,7 +18,8 @@ export const FELSEN = (() => {
     }
     // silhouettes beyond the storm wall
     for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + w.von(-.08, .08), d = w.von(2080, 2500), g = w.von(3.2, 6.2); L.push({ art: 'tafel', x: Math.cos(a) * d, z: Math.sin(a) * d, g, h: w.von(2.2, 4.4), w: w() * 6.283, r: 30 * g, fern: true }); }
-    return L;
+    // mining fields are cleared ground; filtered at the end so that all other rocks stay where they were
+    return L.filter(f => f.fern || !FELDER.some(q => len(q.x - f.x, q.z - f.z) < q.r + f.r + 14));
 })();
 // plain distance of one unit rock (without surface), local coordinates scaled back
 export function felsForm(art, x, y, z) {

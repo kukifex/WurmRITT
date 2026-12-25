@@ -66,6 +66,15 @@ C.fog_vertex = `#ifdef USE_FOG
  #endif
  #ifdef FUSS
  vFuss=vWelt.y-hLin(vWelt.xz);
+ #ifdef GEL_SCHATTEN
+ {float fk=1.-smoothstep(.2,2.6,vFuss);if(fk>0.){
+ #ifdef USE_INSTANCING
+ vec3 na=mat3(modelMatrix*instanceMatrix)*objectNormal;
+ #else
+ vec3 na=mat3(modelMatrix)*objectNormal;
+ #endif
+ na.y=0.;na=normalize(na+vec3(1e-4,0.,0.));vec3 p2=vWelt+na*5.;p2.y=hLin(p2.xz)+.4;vSchatt=mix(vSchatt,gelSchatten(p2,uSonne,2.2),fk);}}
+ #endif
  #endif
 #endif`;
 C.fog_pars_fragment = `#ifdef USE_FOG

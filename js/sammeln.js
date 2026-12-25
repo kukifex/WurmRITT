@@ -4,12 +4,12 @@ import * as T from '../lib/three.module.js';
 import { U, stoff } from './licht.js';
 import { Haufen } from './haufen.js';
 import { hoehe, bodenArt, hoehenFeld } from './gelaende.js';
-import { ORTE, RAMPEN, vor, ort, SEE_HOEHLE } from './orte-daten.js';
+import { ORTE, RAMPEN, FELDER, vor, ort, SEE_HOEHLE } from './orte-daten.js';
 import { FELSEN, ARTEN, schluchtPunkt, RIPPEN } from './felsen-form.js';
 import { rampen, grund } from './welt-koerper.js';
 import { len, ss, clamp, wuerfel, TAU } from './mathe.js';
 import { hoere, melde } from './ereignis.js';
-import { D, WACHS, decke, sichere, anteil } from './stand.js';
+import { D, WACHS, decke, sichere, anteil, sterne } from './stand.js';
 import { FARBEN } from './reiter.js';
 
 export const FUNDARTEN = [['maus', 'Goldene Maus', 3.4], ['gesicht', 'Goldenes Gesicht', .22], ['schiff', 'Goldenes Schiff', .10], ['vogel', 'Goldener Vogel', 1.5], ['roboter', 'Goldener Läufer', .34], ['statue', 'Goldener Wächter', 2.3], ['schaedel', 'Goldenes Maul', .085], ['palme', 'Goldene Palme', .32]];
@@ -18,7 +18,7 @@ export const FUNDE = [ // x, z, height above the ground
     [1206, -918, 5], [1336, -930, 3], [1120, -1060, 3], [600, 118, 5], [760, 300, 3], [520, 60, 3], [-1330, 290, 6], [-1420, 268, 6], [-1240, 180, 3], [0, 0, 4, .24], [0, 0, 4, .52], [0, 0, 5, .74], [-1332, -1205, 3], [-1312, -1236, 3], [-270, -1330, 6], [-318, -1462, 8], [-140, -1200, 3],
     [1395, 960, 4], [1180, 1010, 3], [620, 1290, 3], [720, -1420, 3], [-1560, -420, 3], [1650, 640, 3], [-160, -1700, 5]
 ].map(([x, z, h, s], i) => { if (s) { [x, z] = schluchtPunkt(s); } return { nr: i, x, z, h, art: i % FUNDARTEN.length }; });
-export const KUNST = { links: 'Rolle links', rechts: 'Rolle rechts', doppel: 'Doppelrolle', dreifach: 'Dreifachrolle', wirbel: 'Wirbel', fahne: 'Fahne', weit: 'Weitsprung', hoch: 'Himmelssprung', nadel: 'Durch den Ring', kombi: 'Meisterkombi' };
+export const KUNST = { links: 'Rolle links', rechts: 'Rolle rechts', doppel: 'Doppelrolle', dreifach: 'Dreifachrolle', wirbel: 'Wirbel', fahne: 'Fahne', weit: 'Weitsprung', hoch: 'Himmelssprung', nadel: 'Durch den Ring', kombi: 'Meisterkombi', vonunten: 'Von unten gepackt', luftangriff: 'Aus der Luft', kette: 'Fünferkette' };
 export const BEGEG = { uralter: 'Der Uralte', bogen: 'Unter dem Uralten', begleiter: 'Junge Begleiter', blitz: 'Trockener Blitz', teufel: 'Staubteufel-Ritt', schnuppe: 'Sternschnuppe', alarm: 'Wurmalarm', klopfer: 'Ruf am Klopfer' };
 export const TORE = RAMPEN.map((r, i) => { const [dx, dz] = vor(r.w), e = [66, 52, 60, 58, 70, 66, 70, 62, 58, 74, 66, 58, 64, 78, 60, 56, 62, 60][i]; return { nr: i, x: r.x + dx * (r.l + e), z: r.z + dz * (r.l + e), w: r.w, h: r.h + [11, 12, 16, 15, 12, 14, 14, 14, 13, 18, 14, 13, 13, 24, 12, 16, 14, 14][i], fuss: r, r: i === 0 ? 15 : 12.5 }; });
 
@@ -36,9 +36,9 @@ export function baue(S) {
     // ---------- golden finds ----------
     const gold = stoff(new T.MeshStandardMaterial({ color: 0xffb445, roughness: .28, metalness: .85, emissive: 0x7a3c05, emissiveIntensity: .75 }), { name: 'gold', ende: '{vec3 bl=normalize(vViewPosition);float fr=pow(1.-abs(dot(bl,normal)),2.5);vec3 rf=inverseTransformDirection(reflect(-bl,normal),viewMatrix);outgoingLight+=dunst(rf)*vec3(1.,.72,.30)*.55+vec3(1.4,.75,.2)*fr*.5;}' }); const gh = FUNDARTEN.map(([mo, , gr], a) => new Haufen(s, mo, gold, [], { r: 3, max: 6, bewegt: true, nah: 14, mittel: 60, fern: 460 })); const strahl = saeule(s, 40); FUNDE.forEach(f => { f.y = hoehe(f.x, f.z) + f.h; if (f.x === SEE_HOEHLE.x) { f.y += 4; } });
     // ---------- one pillar of light shows the next goal, without duty ----------
-    S.ziel = null; let hilfeBis = -1; const suche = f => { let b = null, d = 1e9; const nurFund = S.zeit < hilfeBis; if (!nurFund) { for (const o of ORTE) { if (D.orte[o.id] || o.neben) { continue; } const e = len(o.x - f.x, o.z - f.z); if (e < d) { d = e; b = { x: o.x, z: o.z, art: 'ort' }; } } } if (!b) { for (const o of FUNDE) { if (D.funde[o.nr]) { continue; } const e = len(o.x - f.x, o.z - f.z); if (e < d) { d = e; b = { x: o.x, z: o.z, art: 'fund' }; } } } S.ziel = b; };
+    S.ziel = null; let hilfeBis = -1; const suche = f => { let b = null, d = 1e9; const nurFund = S.zeit < hilfeBis; if (!nurFund) { for (const o of ORTE) { if (D.orte[o.id] || o.neben) { continue; } const e = len(o.x - f.x, o.z - f.z); if (e < d) { d = e; b = { x: o.x, z: o.z, art: 'ort' }; } } } if (!b && !nurFund) { for (const o of FELDER) { if (D.felder[o.nr]) { continue; } const e = len(o.x - f.x, o.z - f.z); if (e < d) { d = e; b = { x: o.x, z: o.z, art: 'feld' }; } } } if (!b) { for (const o of FUNDE) { if (D.funde[o.nr]) { continue; } const e = len(o.x - f.x, o.z - f.z); if (e < d) { d = e; b = { x: o.x, z: o.z, art: 'fund' }; } } } S.ziel = b; };
 
-    const glimmer = (menge, x, y, z) => { D.glimmer += menge; melde('glimmer', { menge, x, y, z }); if (D.stufe < 5 && D.glimmer >= WACHS[D.stufe + 1] && !S.wachstum) { D.stufe++; S.wachstum = { t: 0, von: S.ich.f.groesse, bis: D.stufe }; melde('wachsen', { stufe: D.stufe }); sichere(); } }; S.gibGlimmer = glimmer;
+    const glimmer = (menge, x, y, z) => { const vor0 = sterne(); D.glimmer += menge; if (sterne() > vor0) { melde('stern', { zahl: sterne(), x, y, z }); sichere(); } melde('glimmer', { menge, x, y, z }); if (D.stufe < 5 && D.glimmer >= WACHS[D.stufe + 1] && !S.wachstum) { D.stufe++; S.wachstum = { t: 0, von: S.ich.f.groesse, bis: D.stufe }; melde('wachsen', { stufe: D.stufe }); sichere(); } }; S.gibGlimmer = glimmer;
     const erst = (gr, id, menge, art, extra) => { const neu = !D[gr][id]; D[gr][id] = (D[gr][id] || 0) + 1; if (neu) { const f = S.ich.f; glimmer(menge, f.x, f.y, f.z); melde(art, { id, neu: true, ...extra }); sichere(); } return neu; };
     const begegne = id => { if (S.laeuft) { erst('begeg', id, 10, 'begegnung', { name: BEGEG[id] }); } };
     hoere('uralter', d => { if (d.e < 900) { begegne('uralter'); } }); hoere('unterbogen', () => begegne('bogen')); hoere('begleiter', () => begegne('begleiter')); hoere('blitz', d => { if (d.e < 330) { begegne('blitz'); } }); hoere('teufel', () => begegne('teufel')); hoere('schnuppe', () => begegne('schnuppe')); hoere('alarm', () => begegne('alarm')); hoere('klopfer', () => begegne('klopfer'));
@@ -47,6 +47,7 @@ export function baue(S) {
         let me = 0; for (const a of k) { D.kunst[a] || me++; erst('kunst', a, 6, 'kunststueck', { name: KUNST[a] }); best = a; } const pt = L.length * 2 + Math.floor(Math.max(0, d.weit - 40) / 45) + (d.sauber > .6 ? 1 : 0); if (pt > 0) { glimmer(Math.min(8, pt), d.x, d.y, d.z); } if (d.luft > 1.0) { melde('sprung', { weit: d.weit, hoch: d.hoch, sauber: d.sauber, name: best ? k.map(a => KUNST[a]).slice(-2).join(' + ') : '', pt }); }
         if (d.weit > D.rekord.weit) { D.rekord.weit = Math.round(d.weit); } if (d.hoch > D.rekord.hoch) { D.rekord.hoch = Math.round(d.hoch); }
     });
+    hoere('zerlegt', d => { if (!S.laeuft) { return; } if (d.wie === 'unten') { erst('kunst', 'vonunten', 6, 'kunststueck', { name: KUNST.vonunten }); } if (d.wie === 'oben') { erst('kunst', 'luftangriff', 6, 'kunststueck', { name: KUNST.luftangriff }); } if (d.kette === 5) { erst('kunst', 'kette', 6, 'kunststueck', { name: KUNST.kette }); } sichere(); });
     let adern = 0, taktS = 0, ax = 0, ay = 0, az = 0; const torDa = new Set();
     S.teile.push({ schritt(dt) {
         const f = S.ich.f, R = f.m.R, k = f.k.kopf; if (S.wachstum) { const a = S.wachstum; a.t += dt; const u = ss(1.1, 2.6, a.t); f.setzeGroesse(a.von + (a.bis - a.von) * u); if (a.t < 1.5) { f.zwang = Math.max(f.zwang, .1); } S.kam.stoss = Math.max(S.kam.stoss, .5 * ss(0, 1, a.t) * ss(3, 1.6, a.t)); if (a.t > 3) { f.setzeGroesse(a.bis); D.groesse = a.bis; S.wachstum = null; sichere(); } }
@@ -60,12 +61,12 @@ export function baue(S) {
         taktS += dt; if (taktS > .5) { taktS = 0; decke(f.x, f.z); suche(f); D.zeit += .5; D.rekord.tempo = Math.max(D.rekord.tempo, Math.round(f.v * 3.6)); D.weg += f.v * .5 / 1000; if (S.leute) { for (const l of S.leute) { if (len(l.x - f.x, l.z - f.z) < 30) { if (S.zeit > hilfeBis) { melde('volk', { x: l.x, z: l.z }); } hilfeBis = S.zeit + 60; break; } } } }
     }, bild(dt, zeit, kam) {
         const f = S.ich.f; const c = [0, 0, 0, 0, 0, 0, 0, 0]; let st = 0; for (const h of gh) { h.an.fill(0); } for (const o of FUNDE) { if (D.funde[o.nr]) { continue; } const d = len(o.x - kam.position.x, o.z - kam.position.z); if (d > 460) { continue; } const gr = FUNDARTEN[o.art][2], h = gh[o.art], i = c[o.art]++; if (i >= 6) { continue; } const mi = h.mitte.y * gr; m.compose(v.set(o.x, o.y - mi + .5 * Math.sin(zeit * 1.6 + o.nr), o.z), q.setFromAxisAngle(YA, zeit * .9 + o.nr), gv.setScalar(gr)); h.an[i] = 1; h.matrix(i, m, gr); strahl.leg(st++, o.x, o.y, o.z, 1.6, 34, 1.5, .9, .25, .5); }
-        const z = S.ziel; if (z && S.laeuft) { const d = len(z.x - f.x, z.z - f.z), k = ss(130, 260, d) * (z.art === 'fund' ? 1 : .8); if (k > .01) { strahl.leg(st++, z.x, hoehe(z.x, z.z) - 4, z.z, 5 + d * .008, 420, ...(z.art === 'fund' ? [1.4, .85, .25] : [.25, .95, 1.3]), .34 * k); } } strahl.setze(st);
+        const z = S.ziel; if (z && S.laeuft) { const d = len(z.x - f.x, z.z - f.z), k = ss(130, 260, d) * (z.art === 'fund' ? 1 : .8); if (k > .01) { strahl.leg(st++, z.x, hoehe(z.x, z.z) - 4, z.z, 5 + d * .008, 420, ...(z.art === 'fund' ? [1.4, .85, .25] : z.art === 'feld' ? [1.4, .25, 1.0] : [.25, .95, 1.3]), .34 * k); } } strahl.setze(st);
         // the player's own look
-        const A = D.aussehen, r = S.ich.r, FA = FARBEN[A.umhang]; if (r.farbe !== A.umhang || r.uMu.value !== A.muster) { r.setzeFarbe(A.umhang, A.muster); void FA; } const L = LINIE[A.linie], kf = S.ich.k.farbe; if (A.linie === 5) { for (let i = 0; i < 3; i++) { kf[i] = 1 + Math.cos(zeit * 1.4 + i * 2.1); } } else { kf[0] = L[0]; kf[1] = L[1]; kf[2] = L[2]; } S.ich.k.haut = A.haut; B.ton = STAUB[A.staub]; B.gold = A.staub === 4;
+        const A = D.aussehen, r = S.ich.r, FA = FARBEN[A.umhang]; if (r.farbe !== A.umhang || r.uMu.value !== A.muster) { r.setzeFarbe(A.umhang, A.muster); void FA; } const L = LINIE[A.linie], kf = S.ich.k.farbe; if (A.linie === 5) { for (let i = 0; i < 3; i++) { kf[i] = 1 + Math.cos(zeit * 1.4 + i * 2.1); } } else { kf[0] = L[0]; kf[1] = L[1]; kf[2] = L[2]; } if (A.linie === 6) { const q = .55 + .45 * Math.sin(zeit * 9) * Math.sin(zeit * 5.3); for (let i = 0; i < 3; i++) { kf[i] *= .6 + .8 * q; } } S.ich.k.haut = A.haut; B.ton = STAUB[A.staub]; B.gold = A.staub === 4;
     } }); void clamp; void TAU; void FELSEN; void ARTEN; void RIPPEN; void rampen; void hoehenFeld; void anteil; void ay;
 }
-export const LINIE = [[1.9, .36, .03], [.10, .85, 2.2], [.20, 1.8, .25], [2.1, 1.25, .08], [1.6, .18, 1.1], [1, 1, 1]], STAUB = [null, [1.15, .52, .42], [.55, .80, 1.35], [.95, .55, 1.35], [1.25, .95, .45], [1.15, 1.35, 1.7]];
+export const LINIE = [[1.9, .36, .03], [.10, .85, 2.2], [.20, 1.8, .25], [2.1, 1.25, .08], [1.6, .18, 1.1], [1, 1, 1], [.9, 1.5, 2.6]], STAUB = [null, [1.15, .52, .42], [.55, .80, 1.35], [.95, .55, 1.35], [1.25, .95, .45], [1.15, 1.35, 1.7], [.30, .30, .34]];
 // beams of light: upright quads that always face the camera
 function saeule(s, max) {
     const g = new T.InstancedBufferGeometry(), a = new Float32Array(max * 4), b = new Float32Array(max * 4), h = new Float32Array(max); g.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const A = new T.InstancedBufferAttribute(a, 4), B = new T.InstancedBufferAttribute(b, 4), H = new T.InstancedBufferAttribute(h, 1); g.setAttribute('aA', A); g.setAttribute('aB', B); g.setAttribute('aH', H); g.instanceCount = 0;

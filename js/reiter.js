@@ -37,6 +37,7 @@ export class Reiter {
               else if(uMu>1.5&&uMu<2.5){cu=mix(cu,cu*.18+vec3(.02),smoothstep(.45,.55,abs(fract(vU.y*6.+abs(vU.x-.5)*2.4)-.5)*2.));}
               else if(uMu>2.5&&uMu<3.5){vec2 g=vU*vec2(5.,10.);g.x+=mod(floor(g.y),2.)*.5;vec2 f=fract(g)-.5;float w=atan(f.x,f.y);float r=.23+.10*cos(w*5.);cu=mix(cu,vec3(1.,.88,.55),smoothstep(r+.03,r-.02,length(f))*step(.10,vU.y));}
               else if(uMu>3.5&&uMu<4.5){float h=vU.y+.22*(rx(vec2(vU.x*.8,vU.y*.5+.2))-.45);cu=mix(cu,mix(vec3(1.,.42,.03),vec3(1.,.85,.25),smoothstep(.75,1.,h)),smoothstep(.45,.75,h));}
+              else if(uMu>5.5){vec2 g=vU*vec2(3.,6.);g.x+=mod(floor(g.y),2.)*.5;vec2 f=fract(g)-.5;float w=atan(f.x,f.y),r=length(f);float z=smoothstep(.30,.28,r-.045*step(0.,sin(w*8.)))*smoothstep(.11,.13,r);cu=mix(cu,vec3(.62,.55,.46),z*step(.08,vU.y));}
               else if(uMu>4.5){float s=rx4(vU*vec2(1.2,2.2)).b;cu=mix(vec3(.012,.016,.07),vec3(.10,.03,.22),rx(vU*.7));cu+=vec3(1.4,1.3,1.6)*smoothstep(.72,.80,s);}
               diffuseColor.rgb=cu*(.70+.16*fa);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.45,.24,.11),smoothstep(.66,1.,vU.y)*rx(vU*vec2(1.7,2.9))*.55);`,
             normal: `{float w=(vU.x-.5)*26.+2.*rx(vec2(vU.x*.3,vU.y*.4));vec3 q=normalize(dFdx(vWelt)*dFdy(vU.y)-dFdy(vWelt)*dFdx(vU.y)+1e-6);normal=normalize(normal*faceDirection+(viewMatrix*vec4(q,0.)).xyz*sin(w)*.17*(1.-.5*vU.y));vec4 a=rx4(vU*vec2(9.,30.))-.5;normal=normalize(normal+vec3(a.b,a.a,0.)*.10);}`,

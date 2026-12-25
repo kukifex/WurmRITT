@@ -65,3 +65,16 @@ export const SEE_OASE = { x: 1395, z: 960, r: 95, y: 1.1 };
 export const WRACK = { x: -1330, z: 290, w: 1.33, neig: -.07 };
 export const HAFEN_PLATZ = [[640, 210], [560, 120], [735, 130]];
 export const START = { x: 0, z: 1338, w: 0 };
+
+// mining fields: the company digs for glimmer here. m = machines [kind, how many]; the first is the big field, the last the pit of the colossus
+export const FELDER = [
+    { nr: 0, name: 'Glimmerfelder', x: 1370, z: -120, r: 270, m: [['ernter', 3], ['laeufer', 3], ['kaefer', 5], ['turm', 2]] },
+    { nr: 1, name: 'Kleiner Schürfplatz', x: 235, z: 1120, r: 85, m: [['kaefer', 4]] },
+    { nr: 2, name: 'Dünengrube', x: -70, z: 610, r: 150, m: [['ernter', 1], ['kaefer', 3]] },
+    { nr: 3, name: 'Bohrfeld Süd', x: -745, z: 455, r: 110, m: [['turm', 2], ['walze', 1], ['kaefer', 2]] },
+    { nr: 4, name: 'Walzenfeld', x: 745, z: -265, r: 120, m: [['walze', 3], ['kaefer', 2]] },
+    { nr: 5, name: 'Läufergrund', x: -560, z: -590, r: 110, m: [['laeufer', 4], ['kaefer', 2]] },
+    { nr: 6, name: 'Turmwald', x: 190, z: -1160, r: 115, m: [['turm', 4], ['laeufer', 1]] },
+    { nr: 7, name: 'Ostgrube', x: 1590, z: -580, r: 110, m: [['ernter', 1], ['walze', 1], ['turm', 1], ['kaefer', 2]] },
+    { nr: 8, name: 'Grube des Kolosses', x: -830, z: -190, r: 165, m: [['koloss', 1], ['walze', 2], ['kaefer', 4]] }
+];

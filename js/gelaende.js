@@ -1,7 +1,7 @@
 // gelaende.js - the desert floor: height map (picture, physics, tracks), nested grids around the camera, sand shader, tracks in the sand.
 import * as T from '../lib/three.module.js';
 import { clamp, ss, len } from './mathe.js';
-import { WELT, ort } from './orte-daten.js';
+import { WELT, ort, FELDER } from './orte-daten.js';
 import { U, stoff, malen, HOEHE, kristallLicht, kristallFarbe } from './licht.js';
 
 const N = WELT / 2, HALB = WELT / 2; let H = null, OB = null;
@@ -31,7 +31,7 @@ export function imLicht(x, y, z, s) { let t = 3, m = 1; for (let i = 0; i < 12; 
 
 // ---------- kind of ground: r = hollow (darker), g = salt, b = glimmer, a = firm ground (paving, rock) ----------
 export function bodenArt(x, z) {
-    const o = ort('oase'), g = ort('glimmer'), salz = 1 - ss(.66, .98, len((x - o.x) / 330, (z - o.z) / 270)); let gl = 1 - ss(.55, 1, len(x - g.x, z - g.z) / g.r), fest = 0;
+    const o = ort('oase'), g = ort('glimmer'), salz = 1 - ss(.66, .98, len((x - o.x) / 330, (z - o.z) / 270)); let gl = 1 - ss(.55, 1, len(x - g.x, z - g.z) / g.r), fest = 0; for (const q of FELDER) { if (q.nr && Math.abs(q.x - x) < q.r && Math.abs(q.z - z) < q.r) { gl = Math.max(gl, 1 - ss(.45, 1, len(x - q.x, z - q.z) / q.r)); } }
     for (const [id, r] of [['hafen', 165], ['fabrik', 150], ['stadt', 120], ['start', 60]]) { const q = ort(id); fest = Math.max(fest, 1 - ss(r, r + 45, len(x - q.x, z - q.z))); }
     return { salz, glimmer: gl, fest };
 }

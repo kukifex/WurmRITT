@@ -9,7 +9,6 @@ import { bewegt } from './orte.js';
 import { Fahrplan, uhr } from './uhr.js';
 import { clamp, ss, mix, len, TAU, winkel, noise } from './mathe.js';
 import { GLUT, RAUCH, STAUB } from './teilchen.js';
-import { bauKoerper } from './welt-koerper.js';
 import { hoere, melde } from './ereignis.js';
 
 const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), v = new T.Vector3(), g = new T.Vector3(), o3 = new T.Vector3(), R = Math.random;
@@ -18,7 +17,7 @@ const welt = (x, y, z) => o3.set(x, y, z).applyMatrix4(m);                      
 export const klang = [];                                      // sounding things for ton.js: { art, x, y, z, vx, vy, vz, k }
 
 export function baue(S) {
-    const s = S.szene, met = S.stoffe.metall, fein = S.stoffe.fein, t = S.teilchen, k = S.kam.k; const quell = (art, x, y, z, vx, vy, vz, st) => { klang.push({ art, x, y, z, vx, vy, vz, k: st }); }, nah = (x, z, d) => len(x - k.position.x, z - k.position.z) < d;
+    const s = S.szene, met = S.stoffe.metall, fein = S.stoffe.fein, t = S.teilchen, k = S.kam.k; const quell = (art, x, y, z, vx, vy, vz, st, rate) => { klang.push({ art, x, y, z, vx, vy, vz, k: st, rate }); }, nah = (x, z, d) => len(x - k.position.x, z - k.position.z) < d;
     const triebwerk = (n, x, y, z, gr, dt, staerke, wx, wy, wz) => { if (!nah(x, z, 900) || staerke < .03) { return; } if (R() < dt * 34 * t.menge * n) { t.neu(GLUT, x, y, z, wx * 8, wy * 8, wz * 8, gr * (.9 + R() * .4), gr * .5, .28, 1.7 * staerke, .62 * staerke, .16 * staerke, .75); t.neu(GLUT, x, y, z, wx * 34, wy * 34, wz * 34, gr * .8, gr * .15, .55, 1.3 * staerke, .36 * staerke, .06, .55); } };
     // ---------- ships: port lines (land, wait, start) and fly-bys ----------
     const sch = new Haufen(s, 'schiff', met, [], { r: 30, max: 9, bewegt: true, nah: 9, mittel: 26 }), jag = new Haufen(s, 'jaeger', fein, [], { r: 13, max: 8, bewegt: true, nah: 12, mittel: 34 }); const linie = HAFEN_PLATZ.map(([x, z], i) => ({ x, z, y: hoehe(x, z), f: new Fahrplan(300 + i, [96, 78, 70][i], [90, 74, 66][i], [30, 52, 8][i]), g: [1.25, .8, 1][i], h: i ? jag : sch, i: i ? i - 1 : 0, r: 44 }));
@@ -42,29 +41,16 @@ export function baue(S) {
     hoere('start', d => { S.druckwelle = { ...d, r: 0 }; });
 
     // ---------- harvesters on the glimmer field ----------
-    const GL = ort('glimmer'), ern = new Haufen(s, 'ernter', met, [], { r: 27, max: 4, bewegt: true, nah: 9, mittel: 26 }), fli = new Haufen(s, 'flieger', S.stoffe.fein, [], { r: 8, max: 20, bewegt: true, nah: 14, mittel: 38 }), fl = fluegelBau(s, 20); let fn = 0;
+    // the machines themselves live in jagd.js; the flyers that watch and fetch them are shared with the patrols
+    const fli = new Haufen(s, 'flieger', S.stoffe.fein, [], { r: 8, max: 20, bewegt: true, nah: 14, mittel: 38 }), fl = fluegelBau(s, 20); let fn = 0;
     const flieger = (x, y, z, ry, rx, rz, gr, laut = 1) => { if (fn >= 20) { return; } stell(fli, fn, x, y, z, ry, rx, rz, gr); fl.matrix(fn, m); fn++; quell('fluegel', x, y, z, 0, 0, 0, laut); };
-    const E = [0, 1, 2].map(i => ({ i, w: i * TAU / 3, r: 95 + i * 38, v: (i % 2 ? -1 : 1) * (.022 - i * .004), alarm: null, x: 0, z: 0, y: 0, d: { x: 0, z: 0, r: 34, d: null } })); E.push({ i: 3, w: 1, r: 150, v: .013, mitte: [-60, 620], alarm: null, d: { x: 0, z: 0, r: 34, d: null } });
-    for (const h of E) { const c = h.d; c.d = (x, y, z) => { const cc = Math.cos(h.ry || 0), ss1 = Math.sin(h.ry || 0), ax = x - h.x, az = z - h.z; const a = Math.max(Math.abs(ax * cc - az * ss1) - 16, Math.abs(ax * ss1 + az * cc) - 25); return h.hub > 9 ? 99 : Math.max(a, y - h.y - 26); }; bauKoerper(c); }
-    const ALARM = { kommt: 4.5, hebt: 9, weg: 30, zurueck: 44 }; S.ernter = E;
-    const ernte = (dt, zeit) => {
-        for (const h of E) {
-            const M = h.mitte || [GL.x, GL.z], a = h.w + zeit * h.v, x = M[0] + Math.cos(a) * h.r * (1 + .18 * Math.sin(a * 3)), z = M[1] + Math.sin(a) * h.r * (1 + .18 * Math.cos(a * 2)), b = a + .02 * Math.sign(h.v), x2 = M[0] + Math.cos(b) * h.r * (1 + .18 * Math.sin(b * 3)), z2 = M[1] + Math.sin(b) * h.r * (1 + .18 * Math.cos(b * 2)), ry = Math.atan2(-(x2 - x), -(z2 - z)); const gy = hoehe(x, z); let hub = 0, al = -1;
-            if (h.alarm !== null) { al = zeit - h.alarm; if (al > ALARM.zurueck || al < 0) { h.alarm = null; al = -1; } else { hub = 74 * ss(ALARM.kommt, ALARM.hebt + 5, al) * (1 - ss(ALARM.weg, ALARM.zurueck - 3, al)); } }
-            const fw = [Math.sin(ry), Math.cos(ry)], n1 = hoehe(x - fw[0] * 18, z - fw[1] * 18), n2 = hoehe(x + fw[0] * 18, z + fw[1] * 18), rx = hub > 1 ? .03 * Math.sin(zeit) : Math.atan2(n1 - n2, 36); Object.assign(h, { x, z, y: gy, ry, hub }); h.d.x = x; h.d.z = z; stell(ern, h.i, x, gy + 1.2 + hub, z, ry, rx, hub > 1 ? .03 * Math.sin(zeit * .8) : 0, 1);
-            if (nah(x, z, 760)) { if (R() < dt * 9 * t.menge) { const w0 = welt((R() < .5 ? -4 : 4), 33, 4 + R() * 13); t.neu(RAUCH, w0.x, w0.y, w0.z, R() * 2 - 1, 5 + R() * 3, R() * 2 - 1, 2.2, 13 + R() * 9, 4.5, .30, .22, .17, .30); } if (hub < 1) { for (let n = R() < dt * 26 * t.menge ? 2 : 0; n--;) { const w0 = welt((R() - .5) * 26, .5, -26 - R() * 5); t.sand(w0.x, gy + .5, w0.z, (R() - .5) * 8, 2 + R() * 5, (R() - .5) * 8, 2, 8 + R() * 5, 1.8, .3 + R() * .6, .34); const w1 = welt((R() < .5 ? -13 : 13), 0, 12 + R() * 12); t.sand(w1.x, gy + .4, w1.z, 0, 1.4, 0, 1, 5, 1.6, .5, .24); } if (R() < dt * 6 * t.menge) { const w0 = welt((R() - .5) * 20, 1, -27); t.neu(GLUT, w0.x, w0.y, w0.z, 0, 4, 0, 1.2, .3, .9, 1.2, .2, .8, .8); } } }
-            quell('ernter', x, gy + 10 + hub, z, 0, 0, 0, hub > 1 ? .25 : 1); if (al >= 0 && al < 12) { quell('horn', x, gy + 24, z, 0, 0, 0, ss(12, 9, al)); }
-            // four flyers fetch it when a worm comes, one always keeps watch
-            const an = al < 0 ? 0 : ss(0, ALARM.kommt, al) * (1 - ss(ALARM.zurueck - 3, ALARM.zurueck, al)); if (an > 0) { for (let i = 0; i < 4; i++) { const w0 = i * TAU / 4 + .78, d = mix(170, 24, ss(0, 1, an)), hx = x + Math.cos(w0 + ry) * d, hz = z + Math.sin(w0 + ry) * d, hy = gy + hub + mix(120, 52 + 3 * Math.sin(zeit * 2 + i), an); flieger(hx, hy, hz, w0 - Math.PI * .5, .05 * Math.sin(zeit * 1.4 + i), .05 * Math.cos(zeit * 1.7 + i), 1.5); } seile(h, x, gy + hub + 18, z, ry, zeit, an); } else { h.seil && (h.seil.visible = false); const w0 = zeit * .22 + h.i * 2; flieger(x + Math.cos(w0) * 66, gy + 58 + 6 * Math.sin(zeit * .5 + h.i), z + Math.sin(w0) * 66, -w0, 0, .22, 1.25, .7); }
-        }
-    };
     const seile = (h, x, y, z, ry, zeit, an) => { if (!h.seil) { const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.BufferAttribute(new Float32Array(24), 3)); h.seil = new T.LineSegments(gg, new T.LineBasicMaterial({ color: 0x1a120e })); h.seil.frustumCulled = false; s.add(h.seil); } h.seil.visible = an > .9; const p = h.seil.geometry.attributes.position; for (let i = 0; i < 4; i++) { const w0 = i * TAU / 4 + .78; p.setXYZ(i * 2, x + Math.cos(w0 + ry) * 24, y - 18 + 52 + 3 * Math.sin(zeit * 2 + i) - 1, z + Math.sin(w0 + ry) * 24); p.setXYZ(i * 2 + 1, x + Math.cos(w0 + ry) * 9, y - 3, z + Math.sin(w0 + ry) * 9); } p.needsUpdate = true; };
 
     // ---------- caravans, walkers, drones, patrols ----------
     const rau = new Haufen(s, 'raupe', fein, [], { r: 8, max: 14, bewegt: true, nah: 13, mittel: 38 }), rob = new Haufen(s, 'roboter', fein, [], { r: 11, max: 5, bewegt: true, nah: 11, mittel: 32 }), dro = new Haufen(s, 'drohne', fein, [], { r: 3, max: 12, bewegt: true, nah: 22, mittel: 60, fern: 500 });
     const WEGE = [[[640, 330], [420, 640], [820, 900], [1090, 640], [1250, 200], [1010, -60], [880, 160]], [[1180, -820], [900, -600], [980, -330], [1320, -420], [1480, -700]], [[-180, 640], [-420, 560], [-900, 420], [-1240, 520], [-1020, 640], [-560, 640]]].map(P => { const c = new T.CatmullRomCurve3(P.map(p => new T.Vector3(p[0], 0, p[1])), true, 'centripetal'); return { c, l: c.getLength(), n: 4 }; }), p1 = new T.Vector3(), p2 = new T.Vector3();
     const wagen = (dt, zeit) => { let n = 0; WEGE.forEach((w, j) => { for (let i = 0; i < w.n; i++) { const u = (((zeit * 7.5 - i * 19 + j * 300) / w.l) % 1 + 1) % 1; w.c.getPointAt(u, p1); w.c.getPointAt((u + 4 / w.l) % 1, p2); const ry = Math.atan2(-(p2.x - p1.x), -(p2.z - p1.z)), h = hoehe(p1.x, p1.z), h2 = hoehe(p1.x - Math.sin(ry) * 5, p1.z - Math.cos(ry) * 5); stell(rau, n++, p1.x, h + .15, p1.z, ry, Math.atan2(h2 - h, 5), 0, 1.15); if (nah(p1.x, p1.z, 260) && R() < dt * 8 * t.menge) { t.sand(p1.x + Math.sin(ry) * 6, h + .3, p1.z + Math.cos(ry) * 6, R() - .5, 1, R() - .5, .8, 4, 1.8, .6, .26); } if (!i) { quell('raupe', p1.x, h + 2, p1.z, 0, 0, 0, 1); } if (nah(p1.x, p1.z, 120)) { S.gelaende.druck(p1.x + Math.sin(ry) * 5, p1.z + Math.cos(ry) * 5, p1.x + Math.sin(ry) * 6, p1.z + Math.cos(ry) * 6, 2.4, .35, .25); } } }); };
-    const laeufer = (dt, zeit) => { for (let i = 0; i < 5; i++) { const [mx, mz] = i < 3 ? [GL.x - 40 + i * 60, GL.z + (i - 1) * 130] : [1230 + (i - 3) * 120 - 60, -1010 + (i - 3) * 90], a = zeit * .03 * (i % 2 ? 1 : -1) + i * 2, r = 46 + i * 7, x = mx + Math.cos(a) * r, z = mz + Math.sin(a) * r, sch2 = Math.abs(Math.sin(zeit * 2.6 + i)); stell(rob, i, x, hoehe(x, z) + .1 + sch2 * .35, z, -a + (i % 2 ? Math.PI : 0), .04 * Math.sin(zeit * 2.6 + i), .07 * Math.sin(zeit * 1.3 + i), 1.2); if (sch2 < .06 && nah(x, z, 200) && R() < .3 * t.menge) { t.sand(x + (R() - .5) * 14, hoehe(x, z) + .2, z + (R() - .5) * 14, 0, 1, 0, .6, 3, 1.1, .7, .3); } quell('roboter', x, hoehe(x, z) + 4, z, 0, 0, 0, .6); } };
+    const laeufer = (dt, zeit) => { for (let i = 0; i < 2; i++) { const [mx, mz] = [1170 + i * 120, -1010 + i * 90], a = zeit * .03 * (i % 2 ? 1 : -1) + i * 2, r = 46 + i * 7, x = mx + Math.cos(a) * r, z = mz + Math.sin(a) * r, sch2 = Math.abs(Math.sin(zeit * 2.6 + i)); stell(rob, i, x, hoehe(x, z) + .1 + sch2 * .35, z, -a + (i % 2 ? Math.PI : 0), .04 * Math.sin(zeit * 2.6 + i), .07 * Math.sin(zeit * 1.3 + i), 1.2); if (sch2 < .06 && nah(x, z, 200) && R() < .3 * t.menge) { t.sand(x + (R() - .5) * 14, hoehe(x, z) + .2, z + (R() - .5) * 14, 0, 1, 0, .6, 3, 1.1, .7, .3); } quell('roboter', x, hoehe(x, z) + 4, z, 0, 0, 0, .6); } };
     const schwarm = (dt, zeit) => { const O = [ort('hafen'), ort('fabrik'), ort('wrack')]; for (let i = 0; i < 12; i++) { const o = O[i % 3], a = zeit * (.16 + (i % 4) * .03) + i * 1.9, r = 40 + (i * 37) % 90, x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a * 1.3) * r, y = o.y + 13 + (i % 5) * 7 + 3 * Math.sin(zeit + i); stell(dro, i, x, y, z, -a * 1.1, .15, 0, 1.3); if (i < 3) { quell('drohne', x, y, z, 0, 0, 0, .5); } } };
     // patrols in the sky: flyers in formation
     const zug = [new Fahrplan(51, 66, 40, 9), new Fahrplan(77, 83, 44, 50)];
@@ -79,11 +65,10 @@ export function baue(S) {
     const M2 = new T.Matrix4(), M3 = new T.Matrix4();
     S.teile.push({
         schritt(dt, zeit) {
-            // worm alarm: a diving or calling worm near a harvester
-            const f = S.ich.f; for (const h of E) { if (h.alarm === null && len(h.x - f.x, h.z - f.z) < 95 + f.m.R * 14 && f.v > 6) { h.alarm = zeit; melde('alarm', { x: h.x, z: h.z, y: h.y }); } }
+            const f = S.ich.f; S.jagdSchritt(zeit);
             const d = S.druckwelle; if (d) { d.r += 95 * dt; const e2 = len(f.x - d.x, f.z - d.z); if (!d.traf && e2 < d.r) { d.traf = true; const st = clamp(1 - e2 / 260); if (st > 0) { S.kam.stoss = Math.max(S.kam.stoss, st * .8); if (f.modus === 'luft') { f.vy += 7 * st; } f.v += 5 * st; } } if (d.r > 320) { S.druckwelle = null; } }
         },
-        bild(dt, zeit) { klang.length = 0; fn = 0; flug(dt, zeit); ernte(dt, zeit); patrouille(dt, zeit); for (let i = fn; i < 20; i++) { fli.an[i] = 0; } fl.setze(fn, zeit); wagen(dt, zeit); laeufer(dt, zeit); schwarm(dt, zeit); fabrik(dt, zeit); }
+        bild(dt, zeit) { klang.length = 0; fn = 0; flug(dt, zeit); S.jagdBild(dt, zeit, quell, flieger, seile); patrouille(dt, zeit); for (let i = fn; i < 20; i++) { fli.an[i] = 0; } fl.setze(fn, zeit); wagen(dt, zeit); laeufer(dt, zeit); schwarm(dt, zeit); fabrik(dt, zeit); }
     });
     void noise; void STAUB; void St; void uhr;
 }

@@ -16,7 +16,7 @@ import { START } from './orte-daten.js';
 import { abstand, rampeBei } from './welt-koerper.js';
 
 let GL = .08; export const S = { bereit: false, spieler: [], teile: [], zeit: 0, bilder: 0, auto: false };
-export const GRUPPEN = ['figur', 'fels', 'maschine', 'bauten', 'schlucht', 'hoehle', 'wrack'];
+export const GRUPPEN = ['figur', 'fels', 'maschine', 'bauten', 'schlucht', 'hoehle', 'wrack', 'jagd'];
 
 export const KONTEXT = { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' };
 export async function baue(leinwand, { guete = 2, stand = () => { }, context } = {}) {

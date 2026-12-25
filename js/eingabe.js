@@ -33,3 +33,6 @@ export function lies() {
 }
 // the one-time presses count for exactly one physics step
 export function verbraucht() { einmal.roll = einmal.figur = 0; einmal.ruf = false; E.roll = E.figur = 0; E.ruf = false; }
+
+// short shake of the device: phones and tablets with a motor, gamepads
+export function ruettel(k) { try { if (navigator.vibrate && E.art === 'finger') { navigator.vibrate(Math.round(15 + 70 * k)); } if (pad && pad.vibrationActuator) { pad.vibrationActuator.playEffect('dual-rumble', { duration: 90 + 260 * k, strongMagnitude: Math.min(1, k), weakMagnitude: Math.min(1, k * .7) }).catch(() => { }); } } catch (e) { /* not on this device */ } }

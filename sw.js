@@ -1,7 +1,7 @@
 /* WurmRITT - sw.js: offline. The app files are stored at installation; a new version replaces them.
    VERSION, STAND and the list are written by tools\Update-Dateilisten.ps1 - do not edit by hand. */
-var VERSION = '1.0.2';
-var STAND = 'b06856c245';
+var VERSION = '1.1.0';
+var STAND = 'b4b927b3fe';
 var KERN = 'wurmritt-' + VERSION + '-' + STAND;
 var GROSS_LAGER = 'wurmritt-gross';     // models and three.js survive app updates: kept under their checksum, fetched only when they change
 var GROSS = {
@@ -11,10 +11,11 @@ var GROSS = {
     'modelle/bauten.bin': '39e656a96aab',
     'modelle/fels.bin': '8770b8e327b6',
     'modelle/figur.bin': '2ddf02ecb6ff',
-    'modelle/hoehe.bin': '45ddbaf2963d',
+    'modelle/hoehe.bin': '4f8fbed7674f',
     'modelle/hoehle.bin': 'cb2bd8afaea6',
+    'modelle/jagd.bin': '6641d45681cb',
     'modelle/maschine.bin': '66f02258b22d',
-    'modelle/oben.bin': '04c73d31bf4d',
+    'modelle/oben.bin': '964db93d7820',
     'modelle/schlucht.bin': '13789b526902',
     'modelle/wrack.bin': '199586fa63c5'
     /* GROSS-ENDE */
@@ -43,6 +44,7 @@ var LISTE = [
     'js/haufen.js',
     'js/haupt.js',
     'js/himmel.js',
+    'js/jagd.js',
     'js/kamera.js',
     'js/karte.js',
     'js/leben.js',
