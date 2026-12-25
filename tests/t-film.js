@@ -1,0 +1,10 @@
+// film strip of riding: ?test=film&g=<size>&t=<start s>&n=<pictures>&dt=<s between>&art=pur|wild&x=&z=&w=
+import { uhr } from '../js/uhr.js'; import { zeitFuer } from '../js/uhr.js';
+export async function lauf(W) {
+    const { S, PA } = W; S.laeuft = true; if (PA.has('haut')) { const st = await import('../js/stand.js'); Object.assign(st.D.aussehen, { haut: +PA.get('haut'), umhang: +(PA.get('um') || 0), muster: +(PA.get('mu') || 0), linie: +(PA.get('li') || 0), staub: +(PA.get('stb') || 0) }); } const q = (k, d) => PA.has(k) ? +PA.get(k) : d, f = S.ich.f, bg = new W.Bogen(q('sp', 3), 640, 400); f.setzeGroesse(q('g', 1)); f.stelle(q('x', 0), q('z', 1338), q('w', 0)); if (PA.has('zeit')) { uhr.zeit = zeitFuer(q('zeit', 17)); } f.v = q('v', 25);
+    const a = { ziel: [q('zx', 0), q('zz', -1500)], wild: PA.get('art') === 'wild', stur: false }; let t = 0; const ein = () => { const e = W.autoEingabe(f, a); if (PA.get('art') === 'still') { e.gas = -1; e.lenk = 0; } if (PA.get('art') === 'tauch') { e.tauch = t % 4 > 1 && t % 4 < 2.6; e.schub = false; } return e; };
+    const laeuft = (d, malt) => { for (let i = 0; i < d * 60; i++) { W.schritt(ein()); t += W.DT; if (malt || i > d * 60 - 90) { W.bild(W.DT); if (i % 5 === 4) { S.gelaende.zeichneSpuren(W.DT * 5); } } } }; laeuft(Math.max(1.5, q('t', 0)));
+    const cx = q('kx', 99); if (cx !== 99) { S.kameraFrei = k => { const p = S.ich.r.pos, y = f.yaw; const dx = cx, dz = q('kz', 0); k.position.set(p.x + Math.cos(y) * dx + Math.sin(y) * dz, p.y + q('ky', 1.5), p.z - Math.sin(y) * dx + Math.cos(y) * dz); k.up.set(0, 1, 0); k.fov = q('fov', 45); k.lookAt(p.x, p.y + 1.3 + q('zy', 0), p.z); k.updateProjectionMatrix(); k.updateMatrixWorld(); }; }
+    for (let i = 0; i < q('n', 6); i++) { W.bild(W.DT); W.zeichne(W.DT); bg.add(W.feld, `${t.toFixed(1)}s ${(f.v * 3.6).toFixed(0)}km/h ${f.modus}`); laeuft(q('dt', .8), true); }
+    await bg.sende(PA.get('name') || 'film'); return { auf: S.R.info.render.calls, dr: S.R.info.render.triangles };
+}

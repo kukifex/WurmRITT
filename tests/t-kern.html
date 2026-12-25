@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>Kern</title><style>body{margin:0;background:#000}</style><body><script type="module">
+import * as T from '../lib/three.module.js';
+import { U, V, nebel, grundTexturen } from '../js/licht.js';
+import { ladeGelaende, Gelaende, hoehe } from '../js/gelaende.js';
+import { Himmel } from '../js/himmel.js'; import { WurmGruppe } from '../js/wurm.js'; import { zeitFuer } from '../js/uhr.js'; import { bericht, Bogen, bild } from '../js/pruef.js';
+history.replaceState(0, '', '/'+location.search);
+const LOG=[];for(const k of ['error','warn']){const o=console[k];console[k]=(...a)=>{LOG.push(a.join(' ').slice(0,300));};}
+try {
+    await fetch('/'); const t0 = performance.now(), B = 960, HH = 600;
+    const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(B, HH); document.body.appendChild(R.domElement); R.debug.onShaderError = (gl, p, v, f) => { throw new Error('SHADER ' + gl.getShaderInfoLog(v) + gl.getShaderInfoLog(f)); };
+    R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .92;
+    grundTexturen(R); await ladeGelaende(); const t1 = performance.now(), s = new T.Scene(); s.fog = nebel; const g = new Gelaende(R, s), h = new Himmel(s), k = new T.PerspectiveCamera(60, B / HH, .3, 6000);
+    const w = new WurmGruppe(R, s, { fein: 'fein', max: 2 }), a = w.neu({ R: 7.4, L: 250 }); a.lege(0, hoehe(0, 1200) + 1, 1200, 0, -1, (x, z) => hoehe(x, z) + 1); a.glut = 1; a.heben = 22; a.hebL = 70;
+    if(location.search=='?n'){const o=w.mesh.material.onBeforeCompile;w.mesh.material.customProgramCacheKey=()=>'n';w.mesh.material.onBeforeCompile=z=>{o(z);z.fragmentShader=z.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=vec3(vDat.x,fract(vRing.y),gl_FrontFacing?1.:0.);\n#include <opaque_fragment>');};w.mesh.material.side=T.DoubleSide;}
+    const bg = new Bogen(3, 640, 400), mach = (std, kx, ky, kz, zx, zy, zz, t) => { k.position.set(kx, ky, kz); k.lookAt(zx, zy, zz); k.updateMatrixWorld(); U.uZeit.value = zeitFuer(std); g.setze(k.position); h.setze(zeitFuer(std), V(zx, zy, zz), 120); w.hochladen(); g.zeichneSpuren(.1); R.render(s, k); bg.add(R.domElement, t); };
+    const y = hoehe(0, 1290); for (let z = 1450; z > 1204; z -= 6) { g.setze(V(0, 0, 1260)); g.druck(0, z, 0, z - 6, 9, 3.5, 3.2); g.zeichneSpuren(.01); }
+    mach(17.2, 6, y + 17, 1295, 0, y + 6, 1200, 'Ritt 17.2'); mach(17.2, 34, hoehe(34, 1150) + 14, 1150, 0, hoehe(0,1200) + 18, 1200, 'Maul zu'); a.auf = 1; mach(17.2, 24, hoehe(24, 1165) + 18, 1165, 0, hoehe(0,1200) + 20, 1195, 'Maul auf');
+    mach(14, 300, 60, 900, 0, 10, 300, 'Mittag'); mach(18.8, 300, 60, 900, 700, 40, 300, 'Abend'); mach(23, 300, 60, 900, -200, 60, 300, 'Nacht');
+    a.auf=.2; mach(17.2, 13, hoehe(0,1200) + 27, 1212, 0, hoehe(0,1200) + 22, 1201, 'Hals hinten'); mach(17.2, 9, hoehe(0,1200) + 29, 1195, 0, hoehe(0,1200) + 26, 1200, 'Hals vorn'); mach(17.2, 14, hoehe(14, 1190) + 25, 1190, 5, hoehe(0,1200) + 22, 1203, 'Hals'); mach(17.2,10,hoehe(10,1290)+8,1290,2,hoehe(0,1270),1262,'Furche'); mach(10,300,60,900,0,10,300,'Sturm'); await bg.sende('kern'+location.search.slice(1)); await bericht({ log: LOG.slice(0,6), gl: R.getContext().getError(), hs: [hoehe(0,1200), hoehe(0,1290), hoehe(300,900)], fertig: true, laden: Math.round(t1 - t0), ges: Math.round(performance.now() - t0), auf: R.info.render.calls, dr: R.info.render.triangles });
+} catch (e) { await bericht({ fertig: true, fehler: String(e).slice(0, 1500), wo: e.stack && e.stack.slice(0, 400) }); }
+</script></body></html>

@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>Fahrt</title><body><script type="module">
+// numbers only: 60 s of riding per size, straight over the dunes and along a slalom
+history.replaceState(0, '', '/' + location.search);
+const { ladeGelaende } = await import('/js/gelaende.js'), { Koerper } = await import('/js/wurm.js'), { Fahrt, DT } = await import('/js/fahrt.js'), { hoere } = await import('/js/ereignis.js'), { bericht } = await import('/js/pruef.js');
+try {
+    await ladeGelaende(); const aus = []; let L = []; hoere('landung', d => L.push(d));
+    for (const g of [1, 2, 3, 4, 5]) for (const art of ['pur', 'schub', 'tauch']) {
+        const f = new Fahrt(new Koerper(null, {})); f.setzeGroesse(g); f.stelle(0, 1395, 0); L = []; let vs = 0, lu = 0, vmax = 0, erst = 0; const n = 45 * 60;
+        for (let i = 0; i < n; i++) { const t = i * DT, l = t < 11 ? 0 : Math.sin(t * .35) * .5; f.schritt({ lenk: l, gas: 0, schub: art === 'schub' && t % 4 < 2, tauch: art === 'tauch' && t % 5 > 3.4 && t % 5 < 4.6 }); vs += f.v; vmax = Math.max(vmax, f.v); if (f.modus === 'luft') { lu++; if (!erst && L.length === 0) { erst = t; } } if (!isFinite(f.x + f.y + f.z)) { throw new Error('NaN ' + g + art + t); } }
+        const w = L.filter(q => q.luft > .3); aus.push(`${g} ${art}: v ${(vs / n * 3.6).toFixed(0)}/${(vmax * 3.6).toFixed(0)} km/h, Luft ${(lu / n * 100).toFixed(0)}%, Spruenge ${w.length}, hoch ${Math.max(...w.map(q => q.hoch)).toFixed(0)}, weit ${Math.max(...w.map(q => q.weit)).toFixed(0)}, sauber ${w.filter(q => q.sauber > .5).length}, erster ${erst.toFixed(1)}s, 1.Rampe ${(L.find(q => q.rampe) || {}).weit?.toFixed(0)}m`);
+    } await bericht({ fertig: true, aus });
+} catch (e) { await bericht({ fertig: true, fehler: String(e), wo: e.stack }); }
+</script></body></html>

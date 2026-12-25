@@ -1,0 +1,10 @@
+{
+    "titel": "WurmRITT",
+    "text": "Auf dem Sandwurm durch die Wüste",
+    "bild": "img/app-512.png",
+    "farbe": "#b5552a",
+    "status": "preview",
+    "ab": 6,
+    "reihenfolge": 5,
+    "version": "js/version.js"
+}
