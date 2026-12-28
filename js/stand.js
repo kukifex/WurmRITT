@@ -1,6 +1,6 @@
 // stand.js - the saved game (this device only) and the rules for growing and unlocking.
 const KEY = 'wurmritt-stand';
-export const leer = () => ({ v: 1, glimmer: 0, stufe: 1, groesse: 1, orte: {}, funde: {}, kunst: {}, begeg: {}, tore: {}, schrott: {}, felder: {}, aussehen: { umhang: 0, muster: 0, linie: 0, haut: 0, staub: 0 }, rekord: { weit: 0, hoch: 0, tempo: 0, kette: 0 }, siege: 0, hin: {}, zeit: 0, weg: 0, karte: '', opt: { ton: true, musik: true, beben: true, sog: true, guete: 'auto' }, neu: true });
+export const leer = () => ({ v: 1, glimmer: 0, stufe: 1, groesse: 1, orte: {}, funde: {}, kunst: {}, begeg: {}, tore: {}, schrott: {}, felder: {}, aussehen: { umhang: 0, muster: 0, linie: 0, haut: 0, staub: 0 }, rekord: { weit: 0, hoch: 0, tempo: 0, kette: 0 }, siege: 0, hin: {}, sage: {}, zeit: 0, weg: 0, karte: '', opt: { ton: true, musik: true, beben: true, sog: true, blick: 0, guete: 'auto' }, neu: true });
 export let D = leer();
 export function lade(probe) { if (probe) { return D; } try { const t = JSON.parse(localStorage.getItem(KEY) || 'null'); if (t && t.v === 1) { const l = leer(); D = { ...l, ...t, aussehen: { ...l.aussehen, ...t.aussehen }, rekord: { ...l.rekord, ...t.rekord }, hin: { ...t.hin }, opt: { ...l.opt, ...t.opt } }; } } catch (e) { /* starts fresh */ } if (D.karte) { try { const b = atob(D.karte); for (let i = 0; i < b.length && i < sicht.length; i++) { sicht[i] = b.charCodeAt(i); } } catch (e) { /* map starts empty */ } } return D; }
 export function sichere() { try { D.karte = btoa(String.fromCharCode(...sicht)); localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { /* storage full or blocked: the game goes on */ } }
@@ -9,9 +9,9 @@ export function loesche() { D = leer(); sicht.fill(0); sichere(); return D; }
 export const sicht = new Uint8Array(512); export const gesehen = (i, j) => i >= 0 && j >= 0 && i < 64 && j < 64 && (sicht[(j * 64 + i) >> 3] >> ((j * 64 + i) & 7) & 1) === 1;
 export function decke(x, z, r = 2) { const a = Math.floor((x + 2048) / 64), b = Math.floor((z + 2048) / 64); let neu = false; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (i * i + j * j > r * r + 1 || a + i < 0 || b + j < 0 || a + i > 63 || b + j > 63) { continue; } const k = (b + j) * 64 + a + i; if (!(sicht[k >> 3] >> (k & 7) & 1)) { sicht[k >> 3] |= 1 << (k & 7); neu = true; } } return neu; }
 
-export const WACHS = [0, 0, 120, 480, 1500, 4000];              // glimmer needed for size 1 .. 5
-// size 5 is not the end: every further 1500 glimmer is a star of legend, each makes the worm two percent faster (up to ten)
-export const STERN = 1500, sterne = () => D.stufe < 5 ? 0 : Math.floor(Math.max(0, D.glimmer - WACHS[5]) / STERN);
+export const WACHS = [0, 0, 40, 160, 500, 1300];              // glimmer needed for size 1 .. 5
+// size 5 is not the end: every further 500 glimmer is a star of legend, each makes the worm two percent faster (up to ten)
+export const STERN = 500, sterne = () => D.stufe < 5 ? 0 : Math.floor(Math.max(0, D.glimmer - WACHS[5]) / STERN);
 export const anteil = () => { const s = D.stufe; if (s >= 5) { return Math.max(0, D.glimmer - WACHS[5]) % STERN / STERN; } return Math.max(0, Math.min(1, (D.glimmer - WACHS[s]) / (WACHS[s + 1] - WACHS[s]))); };
 const n = o => Object.keys(o).length; export const zahl = { orte: () => Object.keys(D.orte).filter(k => k !== 'start' && k !== 'krater').length, funde: () => n(D.funde), kunst: () => n(D.kunst), begeg: () => n(D.begeg), stufe: () => D.stufe, tore: () => n(D.tore), felder: () => n(D.felder), schrott: () => Object.values(D.schrott).reduce((a, b) => a + b, 0) };
 // looks that can be unlocked: [group, value, name, needed kind, needed number]

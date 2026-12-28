@@ -1,6 +1,7 @@
 // teilchen.js - all dust, spray, sparks and smoke in one draw call. The shader moves them; a slot is written only when it is born.
 import * as T from '../lib/three.module.js';
 import { U, malen, DUNST, HOEHE } from './licht.js';
+import { wurmLicht } from './wurm.js';
 
 export const STAUB = 0, GLUT = 1, RAUCH = 2, FUNKE = 3, KRISTALL = 4;
 export class Teilchen {
@@ -36,6 +37,7 @@ export class Teilchen {
     sand(x, y, z, vx, vy, vz, g0, g1, leben, hell, a) { this.neu(STAUB, x, y, z, vx, vy, vz, g0, g1, leben, .60 + .24 * hell, .385 + .20 * hell, .225 + .165 * hell, a); }
     setze(zeit, himmel) {
         this.zeit = zeit; this.u.uT.value = zeit; const s = himmel.sonne, h = himmel.halb; this.u.uLs.value.set(s.color.r, s.color.g, s.color.b).multiplyScalar(s.intensity * .27); this.u.uLh.value.set((h.color.r + h.groundColor.r) * .5, (h.color.g + h.groundColor.g) * .5, (h.color.b + h.groundColor.b) * .5).multiplyScalar(h.intensity * .52);
+        wurmLicht.value.copy(this.u.uLh.value).multiplyScalar(1.1).addScaledVector(this.u.uLs.value, .75);
         if (!this.b) { return; } this.mesh.onAfterRender = this.fertig; const n = this.max, b = Math.min(this.b, n), a = this.a; for (const t of this.t) { t.clearUpdateRanges(); if (a + b <= n) { t.addUpdateRange(a * 4, b * 4); } else { t.addUpdateRange(a * 4, (n - a) * 4); t.addUpdateRange(0, (a + b - n) * 4); } t.needsUpdate = true; } // kept until the picture is really drawn (onAfterRender)
     }
 }

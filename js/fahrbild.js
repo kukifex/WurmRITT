@@ -36,7 +36,7 @@ export class Fahrbild {
         if (!frei && unten > -R && v > 7) { s.b = (s.b || 0) + dt * m * (14 + 60 * vn); let b = Math.min(10, s.b | 0); s.b -= b; while (b-- > 0) { const se = Z() < .5 ? -1 : 1, x = kx + dx * R * .7 - dz * se * R * zz(.6, 1.05), z = kz + dz * R * .7 + dx * se * R * zz(.6, 1.05), y = hoehe(x, z), h = (1.5 + 5.5 * vn) * (.7 + R * .16) * zz(.5, 1.2), sw = (2 + 7 * vn) * (.6 + R * .18) * zz(.5, 1.2); if (Z() < .55) { this.st(x, y, z, -dz * se * sw + fx * .35, h, dx * se * sw + fz * .35, R * .22 + .1, R * zz(.7, 1.3) + .3, zz(.7, 1.4), zz(.4, 1), zz(.22, .46)); } else { t.neu(FUNKE, x, y + .1, z, -dz * se * sw * 1.4 + fx * .5, h * 1.5, dx * se * sw * 1.4 + fz * .5, .05 + R * .012, .03, zz(.5, 1.1), 1.1, .62, .30, .55); } } }
     }
     fontaene(x, y, z, R, k, v = 0) {
-        if (R * k > .9) { this.krone(x, y, z, R, k * .8, 0, 0, 0, this.nass(x, z)); }
+        if (R * k > .9 && y < hoehe(x, z) + 2.5) { this.krone(x, y, z, R, k * .8, 0, 0, 0, this.nass(x, z)); }
         const t = this.t, n = Math.round((16 + 26 * k) * t.menge); for (let i = 0; i < n; i++) { const w = Z() * 6.283, q = Math.sqrt(Z()), c = Math.cos(w), s = Math.sin(w), h = (4 + 13 * k * Z()) * (.55 + R * .16), a = (1 + 5 * Z()) * (.6 + R * .20) * k; t.sand(x + c * q * R, y + Z() * R * .3, z + s * q * R, c * a, h, s * a, R * zz(.25, .6) + .2, R * zz(1.1, 2.3) * (.5 + k * .6) + .4, zz(1.3, 2.9), zz(.25, 1), zz(.20, .44)); }
         for (let i = 0; i < n; i++) { const w = Z() * 6.283, c = Math.cos(w), s = Math.sin(w), a = (2 + 9 * Z()) * (.5 + R * .16) * k; t.neu(FUNKE, x + c * R * .8, y + .2, z + s * R * .8, c * a, zz(6, 19) * k * (.6 + R * .12), s * a, .05 + R * .014, .03, zz(.8, 1.9), 1.1, .60, .28, .6); }
     }

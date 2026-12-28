@@ -32,9 +32,10 @@ body.laedt #blende, body.dunkel #blende { opacity: 1; }
 #wachs span { font-size: calc(1.9 * var(--e)); font-weight: 600; opacity: 0; transition: opacity .4s; text-shadow: 0 1px 5px rgba(40, 15, 5, .9); } #wachs.zeigt span { opacity: 1; }
 #wachs.stern b { font-size: calc(2.1 * var(--e)); color: #ffd37a; }
 #wachs.puls svg { animation: puls .35s; } @keyframes puls { 40% { transform: rotate(-90deg) scale(1.16); } }
-#k-menue, #k-karte { position: absolute; right: calc(1.6 * var(--e) + env(safe-area-inset-right)); top: calc(1.6 * var(--e) + env(safe-area-inset-top)); width: max(44px, calc(5.4 * var(--e))); height: max(44px, calc(5.4 * var(--e))); border-radius: 50%; background: var(--glas); border: 1.5px solid var(--rand); display: grid; place-items: center; }
+#k-menue, #k-karte, #k-blick { position: absolute; right: calc(1.6 * var(--e) + env(safe-area-inset-right)); top: calc(1.6 * var(--e) + env(safe-area-inset-top)); width: max(44px, calc(5.4 * var(--e))); height: max(44px, calc(5.4 * var(--e))); border-radius: 50%; background: var(--glas); border: 1.5px solid var(--rand); display: grid; place-items: center; }
 #k-karte { right: calc(2.8 * var(--e) + max(44px, calc(5.4 * var(--e))) + env(safe-area-inset-right)); }
-#k-menue svg, #k-karte svg { width: 58%; fill: currentColor; }
+#k-blick { right: calc(4 * var(--e) + 2 * max(44px, calc(5.4 * var(--e))) + env(safe-area-inset-right)); }
+#k-menue svg, #k-karte svg, #k-blick svg { width: 58%; fill: currentColor; }
 #knoepfe button { position: absolute; border-radius: 50%; background: var(--glas); border: 2px solid var(--rand); display: grid; place-items: center; transition: transform .09s, background .12s; }
 #knoepfe svg { width: 74%; overflow: visible; }
 #knoepfe .an, #knoepfe button:active { transform: scale(.92); background: rgba(255, 170, 80, .42); }
@@ -54,6 +55,10 @@ body.maus #knoepfe { opacity: .55; } body.maus #k-tauch { width: calc(9 * var(--
 #kette { position: absolute; right: calc(2.4 * var(--e) + env(safe-area-inset-right)); top: calc(11 * var(--e) + env(safe-area-inset-top)); text-align: right; opacity: 0; transition: opacity .25s; text-shadow: 0 2px 9px rgba(60, 14, 40, .9); } #kette.an { opacity: 1; } #kette b { display: block; font-size: calc(7 * var(--e)); line-height: .95; font-weight: 800; color: #ff8ad4; } #kette span { font-size: calc(2 * var(--e)); font-weight: 600; } #kette i { display: block; width: calc(13 * var(--e)); height: calc(.8 * var(--e)); margin-top: calc(.5 * var(--e)); border-radius: 9px; background: rgba(40, 16, 8, .5); overflow: hidden; } #kette u { display: block; height: 100%; margin-left: auto; background: var(--rosa); border-radius: 9px; } #kette.neu b { animation: rein .35s; } @keyframes rein { 0% { transform: scale(1.7); } }
 
 #rennen { position: absolute; left: 50%; top: calc(2.4 * var(--e) + env(safe-area-inset-top)); width: calc(46 * var(--e)); transform: translate(-50%, -16px); text-align: center; opacity: 0; transition: opacity .3s, transform .4s; text-shadow: 0 2px 8px rgba(50, 18, 4, .9); } #rennen.an { opacity: 1; transform: translate(-50%, 0); } #rennen span { font-size: calc(2.2 * var(--e)); font-weight: 600; } #rennen i { display: block; position: relative; height: calc(1 * var(--e)); margin-top: calc(1.1 * var(--e)); border-radius: 9px; background: rgba(40, 16, 8, .55); border-right: calc(.9 * var(--e)) solid #7dff8a; } #rennen u, #rennen b { position: absolute; top: 50%; width: calc(2.8 * var(--e)); height: calc(2.8 * var(--e)); margin: calc(-1.4 * var(--e)); border-radius: 50%; border: calc(.35 * var(--e)) solid #fff; } #rennen u { background: #3f9e4d; } #rennen b { background: #e5372c; width: calc(3.4 * var(--e)); height: calc(3.4 * var(--e)); margin: calc(-1.7 * var(--e)); }
+
+/* film view: bars, everything else steps back */
+#balken i { position: fixed; left: 0; right: 0; height: 0; background: #000; pointer-events: none; transition: height .7s; } #balken i:first-child { top: 0; } #balken i:last-child { bottom: 0; } body.kino #balken i { height: 9.500vh; } body.finale #balken i { height: 7vh; }
+body.kino #tempo, body.kino #wachs, body.kino #schleier, body.kino #kette { opacity: 0 !important; } body.kino #knoepfe { opacity: .3; }
 
 /* ---------- start ---------- */
 #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(7 * var(--e)) 0 calc(6 * var(--e)); pointer-events: none; transition: opacity .6s; background: linear-gradient(180deg, rgba(40, 16, 8, .30), transparent 40%, transparent 62%, rgba(40, 14, 6, .46)); } #start.weg { opacity: 0; }

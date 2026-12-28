@@ -44,9 +44,9 @@ export function schritt(ein, dt = DT) {
 }
 // everything that only needs to look right
 export function bild(dt) {
-    const f = S.ich.f, z = uhr.zeit, k = S.kam.k; U.uZeit.value = z; U.uTempo.value = clamp(f.v / 100); S.ich.r.setze(f, dt); if (S.laeuft && !S.kameraFrei) { const p = S.ich.r.pos, u = p.y + .9 < hoehe(p.x, p.z); if (u !== S.imSand) { if (S.imSand !== undefined) { S.linse.wirf(u ? (f.plump ? 1 : .62) : .72); S.kam.stoss = Math.max(S.kam.stoss, u ? .5 : .3); } S.imSand = u; } } if (S.kameraFrei) { S.kameraFrei(k, dt); } else { S.kam.setze(f, S.ich.r, dt); }
+    const f = S.ich.f, z = uhr.zeit, k = S.kam.k; U.uZeit.value = z; U.uTempo.value = clamp(f.v / 100); S.ich.r.setze(f, dt); if (S.laeuft && !S.kameraFrei) { const p = S.ich.r.pos, u = p.y + .9 < hoehe(p.x, p.z); if (u !== S.imSand) { if (S.imSand !== undefined) { if (S.kam.art !== 2) { S.linse.wirf(u ? (f.plump ? 1 : .62) : .72); } S.kam.stoss = Math.max(S.kam.stoss, u ? .5 : .3); } S.imSand = u; } } if (S.kameraFrei) { S.kameraFrei(k, dt); } else { S.kam.setze(f, S.ich.r, dt); }
     S.himmel.setze(z, S.schattenMitte || SM.copy(S.ich.r.pos).addScaledVector(V1.set(-Math.sin(f.yaw), 0, -Math.cos(f.yaw)), 10 + f.m.R * 4), 34 + f.m.R * 9); S.bild.salz = f.salz; S.bild.lenk = f.lenk; S.bild.kurvS = f.kurvS; S.bild.laufe(dt); { const q = S.bild.s.get(f); f.riesel = q && q.nass > 0 ? Math.min(1, q.nass * .6) : 0; } f.boe = U.uBoe.value = boe(z) * (1 - U.uSturm.value); f.wx = U.uWind.value.x; f.wz = U.uWind.value.y; S.bild.zug(f, f.k, f.m.R, f.v, f.tief, f.modus === 'luft', dt, 1, 0, -Math.sin(f.yaw), -Math.cos(f.yaw));
-    for (const t of S.teile) { if (t.bild) { t.bild(dt, z, k); } } S.held.hochladen(); S.gelaende.setze(k.position); S.teilchen.setze(z, S.himmel); S.kronen.setze(z); S.linse.setze(dt, k); S.koerner.setze(dt, -Math.sin(f.yaw) * f.v, f.vy, -Math.cos(f.yaw) * f.v, ss(12, 85, f.v), S.himmel);
+    for (const t of S.teile) { if (t.bild) { t.bild(dt, z, k); } } S.held.hochladen(); S.gelaende.setze(k.position); S.teilchen.setze(z, S.himmel); S.kronen.setze(z); S.linse.setze(dt, k, S.kameraFrei ? 0 : S.kam.tiefe); S.koerner.setze(dt, -Math.sin(f.yaw) * f.v, f.vy, -Math.cos(f.yaw) * f.v, ss(12, 85, f.v), S.himmel);
 }
 const SM = V(), V1 = V();
 export function zeichne(dt) { S.R.info.reset(); S.gelaende.zeichneSpuren(dt); S.R.render(S.szene, S.kam.k); S.bilder++; }

@@ -5,6 +5,7 @@ import { M, FARBE } from './modelle.js';
 import { G } from './reiter-knochen.js';
 import { clamp, ss, mix, noise, TAU } from './mathe.js';
 import { RING } from './wurm.js';
+import { aufsprung } from './aufsprung.js';
 
 export const GROSS = 1.32;                                    // size of a person in the game world
 export const FARBEN = [                                       // one per player: cloak, light lines, sign (for people who do not see colours)
@@ -47,11 +48,14 @@ export class Reiter {
         // ropes and hooks (world space)
         const SG = this.sg = 12, gs = new T.BufferGeometry(); this.aS = new T.BufferAttribute(new Float32Array(2 * (SG + 1) * 5 * 3), 3); this.aS.setUsage(T.DynamicDrawUsage); const is = []; for (let k = 0; k < 2; k++) for (let i = 0; i < SG; i++) for (let j = 0; j < 5; j++) { const o = k * (SG + 1) * 5, a = o + i * 5 + j, b = o + i * 5 + (j + 1) % 5; is.push(a, b, a + 5, b, b + 5, a + 5); } gs.setAttribute('position', this.aS); gs.setAttribute('normal', new T.BufferAttribute(new Float32Array(this.aS.array.length), 3)); gs.setIndex(is);
         this.seil = new T.Mesh(gs, stoff(new T.MeshLambertMaterial({ color: 0x9a7448, side: T.DoubleSide }), { name: 'seil', defines: { GEL_SCHATTEN: '4.' } })); this.seil.frustumCulled = false; this.seil.castShadow = true; szene.add(this.seil);
+        // harness: two broad belts around the worm with a row of rings, the ropes are tied to the front one
+        const gb = new T.TorusGeometry(1, .055, 6, 44).scale(1, 1, 4.2), gr2 = new T.TorusGeometry(.10, .024, 6, 12), pb = [], nb = [], ib = []; const dazu = (q, w0) => { const o = pb.length / 3, a = q.attributes.position, b = q.attributes.normal, c0 = Math.cos(w0 || 0), s0 = Math.sin(w0 || 0); for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i) + (w0 === undefined ? 0 : 1.09); pb.push(x * c0 + y * s0, y * c0 - x * s0, a.getZ(i)); nb.push(b.getX(i) * c0 + b.getY(i) * s0, b.getY(i) * c0 - b.getX(i) * s0, b.getZ(i)); } for (const i of q.index.array) { ib.push(i + o); } }; dazu(gb); for (let i = -3; i <= 3; i++) { dazu(gr2, i * .38); }
+        const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(pb, 3)); gg.setAttribute('normal', new T.Float32BufferAttribute(nb, 3)); gg.setIndex(ib); this.gurt = new T.InstancedMesh(gg, stoff(new T.MeshLambertMaterial({ color: 0x6b3f22, side: T.DoubleSide }), { name: 'gurt', defines: { GEL_SCHATTEN: '4.' }, farbe: '{float r=length(vObj.xy),na=step(1.075,r);diffuseColor.rgb=mix(diffuseColor.rgb*(.7+.6*rx4(vWelt.xz*.6).g),vec3(.85,.55,.20),na);}' }), 2); this.gurt.frustumCulled = false; this.gurt.castShadow = true; szene.add(this.gurt);
         // cloth state
         this.c = new Float32Array(NU * NV * 3); this.cv = new Float32Array(NU * NV * 3); this.kalt = true; Object.assign(this, { hock: .1, hockV: 0, seit: 0, vor: 0, t: Math.random() * 50, mat: new T.Matrix4(), rot: new T.Quaternion(), pos: V(), erst: true, haken: [V(), V()], vAlt: 0 }); this.setzeFarbe(farbe);
     }
     setzeFarbe(f, muster = 0) { this.farbe = f; this.uF.value.set(...FARBEN[f].umhang); this.uMu.value = muster; }
-    zeige(an) { this.gruppe.visible = this.seil.visible = an; }
+    zeige(an) { this.gruppe.visible = this.seil.visible = this.gurt.visible = an; }
     // where the rider stands: a fixed fold of the worm's back
     basis(f, dt) {
         const k = f.k, r = RING * k.R, s = (Math.round(f.sitz / r) + .45) * r, a = k.ort(s, A6), px = a[0], py = a[1], pz = a[2], qx = a[3], qy = a[4], qz = a[5], b = k.ort(s - .8, B6), bx = b[0], by = b[1], bz = b[2], c = k.ort(s + .8, B6); v1.set(bx - c[0], by - c[1], bz - c[2]).normalize(); v2.set(qx, qy, qz); v2.addScaledVector(v1, -v2.dot(v1)).normalize(); v3.crossVectors(v2, v1);
@@ -59,30 +63,31 @@ export class Reiter {
         // the neck is a little slimmer than the body (wurm.js)
         this.pos.set(px, py, pz).addScaledVector(v3, k.R * (1 - .07 * ss(.8, 2.2, s / k.R) * (1 - ss(4, 9, s / k.R))) * .985 - .05); this.s = s;
         // jumping on: from the sand in an arc to the saddle
-        const e = this.einstieg; if (e) { const u = e.u; q1.setFromAxisAngle(Y, -.9 * (1 - u)); this.rot.slerp(q1, 1 - u); this.pos.lerpVectors(e.g, this.pos, u); this.pos.y += Math.sin(u * Math.PI) * 3.4; }
+        if (this.einstieg) { aufsprung(this, this.einstieg, A0.set(px, py, pz), A1.copy(v1), A2.copy(v2), A3.copy(v3), k.R); }
     }
     setze(f, dt) {
         if (dt > .1) { dt = .1; } this.t += dt; const t = this.t, vn = clamp(f.v / 75), luft = f.modus === 'luft', still = ss(5, 0, f.v), p = this.P, Q = this.Q; this.basis(f, dt);
         // knees: pushed down by landings and climbs, stretched in the air
-        const ziel = luft ? (f.vy > 0 ? .05 : .16) : mix(.05, .20, vn) + (f.schubt ? .07 : 0) + clamp(f.steig || 0, -.3, .4) * .12, kraft = (ziel - this.hock) * 130 - this.hockV * 13 + f.stoss * 46 * (f.stoss > .1 ? 1 : 0) + Math.sin(t * 23) * vn * (luft ? 0 : 1.6); this.hockV += kraft * dt; this.hock = clamp(this.hock + this.hockV * dt, -.02, .46); const c = this.hock;
-        this.seit += ((f.lenk * (.25 + .75 * ss(3, 28, f.v))) - this.seit) * Math.min(1, dt * 7); this.vor += ((.10 + .48 * vn + (f.schubt ? .16 : 0) - (luft ? .15 : 0)) - this.vor) * Math.min(1, dt * 5); const l = this.seit, vo = this.vor, at = Math.sin(t * 1.7) * .012 * (1 + still);
+        const ziel = luft ? (f.vy > 0 ? .05 : .16) : mix(.05, .20, vn) + (f.schubt ? .07 : 0) + clamp(f.steig || 0, -.3, .4) * .12, kraft = (ziel - this.hock) * 130 - this.hockV * 13 + f.stoss * 46 * (f.stoss > .1 ? 1 : 0) + Math.sin(t * 23) * vn * (luft ? 0 : 1.6); this.hockV += kraft * dt; this.hock = clamp(this.hock + this.hockV * dt, -.02, .46); const po = this.einstieg && this.einstieg.P; if (po) { this.hock = mix(this.hock, po.hock, po.w); this.hockV *= 1 - po.w; } const c = this.hock;
+        this.seit += ((f.lenk * (.25 + .75 * ss(3, 28, f.v))) - this.seit) * Math.min(1, dt * 7); this.vor += ((.10 + .48 * vn + (f.schubt ? .16 : 0) - (luft ? .15 : 0)) - this.vor) * Math.min(1, dt * 5); if (po) { this.vor = mix(this.vor, po.vor, po.w); this.seit *= 1 - po.w; } const l = this.seit, vo = this.vor, at = Math.sin(t * 1.7) * .012 * (1 + still);
         // tricks: spin on the spot, or flying behind the ropes like a flag
         let sprung = 0, fahne = 0, dreh = 0; if (f.trick) { const u = f.trick.t; if (f.trick.art === 'wirbel') { dreh = ss(0, 1, u) * TAU; sprung = Math.sin(u * Math.PI) * .55; } else { fahne = ss(0, .22, u) * ss(1, .74, u); } }
         q2.setFromAxisAngle(Y, dreh); q1.setFromAxisAngle(X, -fahne * 1.35); q2.multiply(q1); const wx = v5.set(0, sprung + fahne * .55, fahne * .30);
-        p[0].set(l * .16, .93 - c * .92 + at, .02 + c * .22); Q[0].setFromEuler(E.set(-vo * .25 - c * .35, l * .12, -l * .16)); 
+        p[0].set(l * .16, .93 - c * .92 + at + (po ? po.hub * po.w : 0), .02 + c * .22); Q[0].setFromEuler(E.set(-vo * .25 - c * .35, l * .12, -l * .16)); 
         const kette = (i, von, e) => { Q[i].copy(Q[von]).multiply(q1.setFromEuler(e)); p[i].copy(BIND[i]).sub(BIND[von]).applyQuaternion(Q[von]).add(p[von]); };
         kette(1, 0, E.set(-vo * .35 - c * .35, 0, -l * .14)); kette(2, 1, E.set(-vo * .30 - c * .20 + at, -l * .10, -l * .14)); kette(3, 2, E.set(vo * .62 + c * .62 + still * .1 * Math.sin(t * .6), -l * .35 + still * .5 * Math.sin(t * .43), l * .26));
         kette(14, 0, E.set(-(.10 + .60 * vn + (luft ? clamp(-f.vy / 30, -.3, .5) : 0)) + .07 * Math.sin(t * (6 + vn * 14)) * (.3 + vn), .04 * Math.sin(t * 5.1), l * .20 + .05 * Math.sin(t * (5 + vn * 11) + 1)));
         const ruf = ss(0, .3, f.ruf - .3) * (f.ruf > .3 ? 1 : 0);
         for (const [o, u, ha, s] of [[4, 5, G.handL, -1], [6, 7, G.handR, 1]]) {
             p[o].copy(BIND[o]).sub(BIND[2]).applyQuaternion(Q[2]).add(p[2]); v1.set(ha[0] * (1 - .25 * vn) + l * .10, ha[1] - c * .72 - vo * .10 + .05 * s * l + .015 * Math.sin(t * 11 + s) * vn, ha[2] - vo * .16 + c * .06); if (s > 0 && ruf) { v1.lerp(v2.set(.34, 1.98 - c * .8, -.10), ruf); }
-            this.glied(o, u, BIND[u], ha, v1, v2.set(s * .75, -.62, .30), Q[2]);
+            if (po) { v1.lerp(po.hand[s < 0 ? 0 : 1], po.w); }
+            this.glied(o, u, BIND[u], ha, v1, po ? v2.set(s * mix(.75, .22, po.w * po.arm), -.62, mix(.30, .95, po.w * po.arm)) : v2.set(s * .75, -.62, .30), Q[2]);
         }
         for (const [o, u, fu, kn, fb] of [[8, 9, 10, G.knieL, G.fussL], [11, 12, 13, G.knieR, G.fussR]]) {
-            p[o].copy(BIND[o]).sub(BIND[0]).applyQuaternion(Q[0]).add(p[0]); v1.set(fb[0], fb[1], fb[2]); if (fahne) { v1.x *= 1 - fahne * .7; v1.y += fahne * (.05 + .10 * Math.sin(t * 9 + o)); v1.z += fahne * .1; } if (sprung) { v1.y += sprung * .35; v1.x *= .7; } this.glied(o, u, BIND[u], fb, v1, v2.set(kn[0] * 2.2, 0, -.9), Q[0]); p[fu].copy(v1); Q[fu].identity(); if (fahne) { Q[fu].setFromAxisAngle(X, fahne * .9); }
+            p[o].copy(BIND[o]).sub(BIND[0]).applyQuaternion(Q[0]).add(p[0]); v1.set(fb[0], fb[1], fb[2]); if (fahne) { v1.x *= 1 - fahne * .7; v1.y += fahne * (.05 + .10 * Math.sin(t * 9 + o)); v1.z += fahne * .1; } if (sprung) { v1.y += sprung * .35; v1.x *= .7; } if (po) { v1.lerp(po.fuss[o === 8 ? 0 : 1], po.w); } this.glied(o, u, BIND[u], fb, v1, v2.set(kn[0] * 2.2, 0, -.9), Q[0]); p[fu].copy(v1); Q[fu].identity(); if (po) { Q[fu].setFromAxisAngle(X, -po.kipp[o === 8 ? 0 : 1] * po.w); } if (fahne) { Q[fu].setFromAxisAngle(X, fahne * .9); }
         }
         for (let i = 0; i < 15; i++) { if (dreh || fahne) { v1.copy(p[i]).sub(v2.set(0, .9, 0)).applyQuaternion(q3.setFromAxisAngle(Y, dreh).multiply(q2.setFromAxisAngle(X, -fahne * 1.35))).add(v2); p[i].copy(v1).add(wx); Q[i].premultiply(q3); } this.K[i].compose(p[i], Q[i], EINS).multiply(m1.makeTranslation(-BIND[i].x, -BIND[i].y, -BIND[i].z)); }
-        this.stoffSchritt(f, dt, vn); this.mat.compose(this.pos, this.rot, v1.setScalar(this.gr = GROSS + .055 * (f.m.R - 1.4))); this.gruppe.matrix.copy(this.mat); this.gruppe.matrixWorldNeedsUpdate = true; this.seile(f);
+        this.stoffSchritt(po ? Object.assign(Object.create(f), { v: mix(f.v, po.v, po.w), lenk: 0 }) : f, dt, po ? vn * (1 - po.w) : vn); this.mat.compose(this.pos, this.rot, v1.setScalar(this.gr = GROSS + .055 * (f.m.R - 1.4))); this.gruppe.matrix.copy(this.mat); this.gruppe.matrixWorldNeedsUpdate = true; this.seile(f);
     }
     // two-bone IK: joint o and u, end moved to ziel (clamped to reach), pol = where the middle joint points
     glied(o, u, bu, be, ziel, pol, Qe) {
@@ -113,6 +118,7 @@ export class Reiter {
     }
     zug(a, b, l, fest, st = .5) { const c = this.c, x = c[a] - c[b], y = c[a + 1] - c[b + 1], z = c[a + 2] - c[b + 2], d = Math.hypot(x, y, z) || 1e-5, s = (d - l) / d * (st < .5 && d > l ? 0 : st); if (fest) { const q = s * 2; c[a] -= x * q; c[a + 1] -= y * q; c[a + 2] -= z * q; } else { c[a] -= x * s; c[a + 1] -= y * s; c[a + 2] -= z * s; c[b] += x * s; c[b + 1] += y * s; c[b + 2] += z * s; } }
     seile(f) {
+        for (let i = 0; i < 2; i++) { const k0 = f.k, sg = i ? this.s + 1.5 + k0.R * .5 : Math.max(.2, this.s - 3.2 - k0.R * 1.3); k0.ort(Math.max(0, sg - .4), A6); k0.ort(sg + .4, B6); v1.set(A6[0] - B6[0], A6[1] - B6[1], A6[2] - B6[2]).normalize(); v2.set(A6[3], A6[4], A6[5]).addScaledVector(v1, -v2.dot(v1)).normalize(); v3.crossVectors(v2, v1); m1.makeBasis(v2, v3, v4.copy(v1).negate()).scale(v5.setScalar(k0.R * 1.0)).setPosition((A6[0] + B6[0]) / 2, (A6[1] + B6[1]) / 2, (A6[2] + B6[2]) / 2); this.gurt.setMatrixAt(i, m1); } this.gurt.instanceMatrix.needsUpdate = true;
         const k = f.k, a = this.aS.array, N = this.seil.geometry.attributes.normal.array; let o = 0; const s = Math.max(.2, this.s - 3.2 - k.R * 1.3);
         for (let h = 0; h < 2; h++) {
             const sg = h ? 1 : -1; k.ort(s, A6); k.ort(s + .5, B6); v1.set(A6[0] - B6[0], A6[1] - B6[1], A6[2] - B6[2]).normalize(); v2.set(A6[3], A6[4], A6[5]); v3.crossVectors(v2, v1); const w = Math.min(.42, .8 / k.R) * sg, e = this.haken[h].set(A6[0], A6[1], A6[2]).addScaledVector(v2, Math.sin(w) * k.R).addScaledVector(v3, Math.cos(w) * k.R * 1.0);
@@ -121,5 +127,5 @@ export class Reiter {
         } this.aS.needsUpdate = true; this.seil.geometry.attributes.normal.needsUpdate = true;
     }
 }
-const A6 = [0, 0, 0, 0, 0, 0], B6 = [0, 0, 0, 0, 0, 0], E = new T.Euler(0, 0, 0, 'YXZ'), q3 = new T.Quaternion(), w1 = V(), w2 = V(), X3 = new Float32Array(NU * NV * 3), ZW = new Float32Array(FU * NV * 3), W = [0, 0, 0, 0];
+const A0 = V(), A1 = V(), A2 = V(), A3 = V(), A6 = [0, 0, 0, 0, 0, 0], B6 = [0, 0, 0, 0, 0, 0], E = new T.Euler(0, 0, 0, 'YXZ'), q3 = new T.Quaternion(), w1 = V(), w2 = V(), X3 = new Float32Array(NU * NV * 3), ZW = new Float32Array(FU * NV * 3), W = [0, 0, 0, 0];
 function CR(f) { const g = f * f, h = g * f; W[0] = .5 * (-h + 2 * g - f); W[1] = .5 * (3 * h - 5 * g + 2); W[2] = .5 * (-3 * h + 4 * g + f); W[3] = .5 * (h - g); }

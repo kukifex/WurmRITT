@@ -48,8 +48,8 @@ export class Himmel {
     }
     // light and colours for world time t; mitte = what the shadow map should cover, weite = its half width
     setze(t, mitte, weite) {
-        const h = stunde(t), w = this.w; let i = 1; while (i < F.length - 1 && F[i][0] < h) { i++; } const a = F[i - 1][0], k = clamp((h - a) / (F[i][0] - a)); for (let j = 0; j < w.length; j++) { w[j] = mix(FL[i - 1][j], FL[i][j], k); }
-        const st = this.sturm = Math.max(sturm(t), this.zwang || 0), n = this.nacht = h < 12 ? 1 - ss(4.7, 5.9, h) : ss(19.5, 20.6, h); U.uNacht.value = n; U.uSturm.value = st; U.uDichte.value = mix(mix(.66, .74, n), 3.4, st);
+        const fi = this.finster || 0, h = stunde(t), w = this.w; let i = 1; while (i < F.length - 1 && F[i][0] < h) { i++; } const a = F[i - 1][0], k = clamp((h - a) / (F[i][0] - a)); for (let j = 0; j < w.length; j++) { w[j] = mix(FL[i - 1][j], FL[i][j], k); if (fi) { w[j] = mix(w[j], FL[9][j] * 1.25, fi); } }
+        const st = this.sturm = Math.max(sturm(t), this.zwang || 0), n = this.nacht = Math.max(fi, h < 12 ? 1 - ss(4.7, 5.9, h) : ss(19.5, 20.6, h)); U.uNacht.value = n; U.uSturm.value = st; U.uDichte.value = mix(mix(.66, .74, n), 3.4, st);
         const b = (h - 5.7) / 13.9 * Math.PI, el = Math.sin(clamp(b, 0, Math.PI)) * .92, az = .994 + (b - 2.6) * .55, S = U.uSonne.value;
         const ma = -2.75 + t * .0021, me = .40 + .10 * Math.sin(t * .0031); U.uMond.value.set(Math.sin(ma) * Math.cos(me), Math.sin(me), Math.cos(ma) * Math.cos(me)); const m2 = -2.95 + t * .0046, e2 = .56 + .12 * Math.sin(t * .0042 + 1); U.uMond2.value.set(Math.sin(m2) * Math.cos(e2), Math.sin(e2), Math.cos(m2) * Math.cos(e2));
         // the light changes over from the sun to the big moon while both are weak

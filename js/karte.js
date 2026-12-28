@@ -3,6 +3,7 @@ import { hoehenFeld, bodenArt } from './gelaende.js';
 import { ORTE, SCHLUCHT, RAND, FELDER } from './orte-daten.js';
 import { gesehen, D } from './stand.js';
 import { FUNDE, TORE } from './sammeln.js';
+import { HARFEN } from './sage.js';
 import { clamp, len, ss } from './mathe.js';
 let bild = null; const N = 512, px = (x, g) => (x + 2048) / 4096 * g;
 function relief() {
@@ -18,6 +19,7 @@ export function zeichneKarte(c, S, alles = false) {
     for (const t of TORE) { if (alles || gesehen(Math.floor((t.x + 2048) / 64), Math.floor((t.z + 2048) / 64))) { g.beginPath(); g.arc(px(t.x, G), px(t.z, G), 4.5 * k, 0, 7); g.lineWidth = 2.2 * k; g.strokeStyle = D.tore[t.nr] ? '#ffd37a' : '#6fe6ff'; g.stroke(); } }
     // mining fields: gear while machines are at work, green when freed once
     for (const q of FELDER) { if (!(alles || D.felder[q.nr] || gesehen(Math.floor((q.x + 2048) / 64), Math.floor((q.z + 2048) / 64)))) { continue; } const x = px(q.x, G) + (q.nr ? 0 : 20 * k), y = px(q.z, G) + (q.nr ? 0 : 16 * k), an = (S.einheiten || []).filter(u => u.feld === q && u.tot === null).length; g.save(); g.translate(x, y); g.fillStyle = an ? '#ff5fc4' : '#7ddc7a'; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, r = (i % 2 ? 6.2 : 8.8) * k; g.lineTo(Math.cos(a - .12) * r, Math.sin(a - .12) * r); g.lineTo(Math.cos(a + .12) * r, Math.sin(a + .12) * r); } g.fill(); g.fillStyle = '#30140a'; g.beginPath(); g.arc(0, 0, 3 * k, 0, 7); g.fill(); g.restore(); if (D.felder[q.nr]) { g.font = `600 ${13 * k}px system-ui`; g.lineWidth = 4 * k; g.strokeStyle = 'rgba(48,20,10,.9)'; g.strokeText(q.name, x, y + 21 * k); g.fillStyle = '#d6ffd0'; g.fillText(q.name, x, y + 21 * k); } }
+    HARFEN.forEach((h, i) => { if (!(alles || D.sage[i] || gesehen(Math.floor((h.x + 2048) / 64), Math.floor((h.z + 2048) / 64)))) { return; } const x = px(h.x, G), y = px(h.z, G); g.lineWidth = 2.6 * k; g.strokeStyle = D.sage[i] ? '#fff0c8' : 'rgba(60,26,12,.85)'; g.beginPath(); g.moveTo(x - 4 * k, y + 9 * k); g.quadraticCurveTo(x - 11 * k, y, x - 5 * k, y - 9 * k); g.moveTo(x + 4 * k, y + 9 * k); g.quadraticCurveTo(x + 11 * k, y, x + 5 * k, y - 9 * k); for (const q of [-4, 0, 4]) { g.moveTo(x - 6 * k, y + q * k); g.lineTo(x + 6 * k, y + q * k); } g.stroke(); });
     for (const o of FUNDE) { if (D.funde[o.nr]) { g.save(); g.translate(px(o.x, G), px(o.z, G)); g.rotate(.785); g.fillStyle = '#ffd34d'; g.fillRect(-3.4 * k, -3.4 * k, 6.8 * k, 6.8 * k); g.restore(); } }
     if (S.ziel) { const a = 9 * k + 3 * k * Math.sin(performance.now() / 260); g.beginPath(); g.arc(px(S.ziel.x, G), px(S.ziel.z, G), a, 0, 7); g.lineWidth = 2.6 * k; g.strokeStyle = S.ziel.art === 'fund' ? '#ffd34d' : '#6fe6ff'; g.stroke(); }
     for (const p of S.spieler) { const q = p.f; g.save(); g.translate(px(q.x, G), px(q.z, G)); g.rotate(-q.yaw); g.beginPath(); g.moveTo(0, -14 * k); g.lineTo(9 * k, 10 * k); g.lineTo(0, 5 * k); g.lineTo(-9 * k, 10 * k); g.closePath(); g.fillStyle = p.css || '#e5372c'; g.fill(); g.lineWidth = 2.4 * k; g.strokeStyle = '#fff'; g.stroke(); g.restore(); } void f;

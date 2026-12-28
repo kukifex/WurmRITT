@@ -20,7 +20,7 @@ export class Kronen {
             fragmentShader: `uniform vec3 uLs,uLh;uniform float uNacht;varying vec4 vK;varying vec3 vW,vC,vN;varying float vH;${RAUSCH}${DUNST}
               void main(){float u=vK.x,v=vK.y,t=vK.z,s=vK.w;float n=rx(vec2(u*2.,v*.30-t*.11+s))*.5+rx4(vec2(u*5.,v*.9-t*.26+s)).g*.5,ko=rx4(vec2(u*17.,v*4.-t*.9+s)).b;
                 float er=mix(.12,.74,smoothstep(.15,2.4,t))+v*.16*smoothstep(0.,.6,t);float kr=fract(sin(dot(floor(vec2(u*900.,v*150.-t*30.)),vec2(12.9898,78.233)))*43758.5453);float a=smoothstep(er,er+.24,n+.05+(ko-.5)*.34);a*=mix(1.,smoothstep(.25,.75,kr+a*.55),smoothstep(.15,.8,v+t*.35));a*=smoothstep(.0,1.1,vH+.35)*smoothstep(1.,.45,v+(n-.5)*.9+(ko-.5)*.5)*smoothstep(0.,.05,t);
-                vec3 dv=vW-cameraPosition,bl=normalize(dv);a*=smoothstep(1.,5.,length(dv))*.94;if(a<.01)discard;float so=max(dot(bl,uSonne),0.),li=clamp(.40+.42*dot(vN*(gl_FrontFacing?1.:-1.),uSonne)+(n-.5)*2.4+(ko-.5)*1.1+v*.25,.0,1.5);
+                vec3 dv=vW-cameraPosition,bl=normalize(dv);a*=smoothstep(5.,20.,length(dv))*.94;if(a<.01)discard;float so=max(dot(bl,uSonne),0.),li=clamp(.40+.42*dot(vN*(gl_FrontFacing?1.:-1.),uSonne)+(n-.5)*2.4+(ko-.5)*1.1+v*.25,.0,1.5);
                 vec3 c=vC*(uLh*1.02+uLs*(li+.55*pow(so,4.)*(1.-a*.5)));c+=vec3(.03,.50,.78)*uNacht*(1.-v)*ko*ko*exp(-t*1.4)*1.2;c=mix(c,dunst(bl),dunstMenge(dv,vW.y));gl_FragColor=vec4(c,1.);
                 #include <tonemapping_fragment>
                 #include <colorspace_fragment>
@@ -42,13 +42,22 @@ export class Linse {
               #include <tonemapping_fragment>
               #include <colorspace_fragment>
               }` })); this.sand.frustumCulled = false; this.sand.renderOrder = 40; this.sand.visible = false; szene.add(this.sand);
+        this.uTi = { value: 0 }; this.tief = new T.Mesh(q, new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { ...U, uTi: this.uTi, uV: this.uV, uLs: licht.uLs }, vertexShader: 'varying vec2 q;void main(){q=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+            fragmentShader: `uniform float uTi,uV,uTempo,uZeit;uniform vec3 uLs;varying vec2 q;${RAUSCH}
+              // rushing through the sand: grains stream out of the middle, veins of glimmer flare up, a little daylight from above
+              void main(){vec2 p=vec2(q.x*uV,q.y+.05);float r=length(p)+.02,w=atan(p.y,p.x)/6.28319,l=log(r);float t=uZeit*(.25+uTempo*1.1);float a=rx(vec2(w*2.,l*.22-t*.5))*.6+rx4(vec2(w*6.,l*.5-t*1.1)).g*.4,k=rx4(vec2(w*31.,l*1.3-t*2.2)).b;vec3 c=mix(vec3(.035,.014,.006),vec3(.42,.19,.07),smoothstep(.30,.72,a)*smoothstep(.0,1.1,r))*(.7+.6*k);c+=vec3(.9,.5,.2)*smoothstep(.66,.80,k)*.30*smoothstep(.1,.8,r);
+                float ad=smoothstep(.022,.0,abs(rx(vec2(w*2.+.2,l*.16-t*.4))-rx4(vec2(w*2.+.6,l*.16-t*.4)).g));c+=vec3(1.2,.16,.8)*ad*.55*smoothstep(.05,.5,r);c+=uLs*vec3(.10,.05,.02)*smoothstep(-.1,1.3,q.y);c*=smoothstep(1.9,.5,r);gl_FragColor=vec4(c,uTi);
+              #include <tonemapping_fragment>
+              #include <colorspace_fragment>
+              }` })); this.tief.frustumCulled = false; this.tief.renderOrder = 38; this.tief.visible = false; szene.add(this.tief);
         this.uO = { value: new T.Vector4(0, 0, 1, 0) }; this.glanz = new T.Mesh(q, new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...U, uLs: licht.uLs, uO: this.uO }, vertexShader: 'varying vec2 q;uniform vec4 uO;void main(){q=position.xy;gl_Position=vec4(uO.xy+position.xy*vec2(1.5*uO.z,1.5),0.,1.);}',
-            fragmentShader: `uniform vec3 uLs;uniform vec4 uO;varying vec2 q;void main(){float d=length(q),w=atan(q.y,q.x);float a=pow(max(0.,1.-d),3.)*.30+pow(max(0.,1.-d*2.6),3.)*.45+pow(max(0.,1.-abs(q.y)*26.),2.)*pow(max(0.,1.-abs(q.x)),2.5)*.22+pow(max(0.,1.-d),4.)*pow(.5+.5*sin(w*7.+.6),6.)*.22;gl_FragColor=vec4(uLs*vec3(1.,.80,.56)*a*uO.w*.62,1.);
+            fragmentShader: `uniform vec3 uLs;uniform vec4 uO;varying vec2 q;void main(){float d=length(q),w=atan(q.y,q.x);float a=pow(max(0.,1.-d),3.)*.30+pow(max(0.,1.-d*2.6),3.)*.30+pow(max(0.,1.-abs(q.y)*26.),2.)*pow(max(0.,1.-abs(q.x)),2.5)*.22+pow(max(0.,1.-d),4.)*pow(.5+.5*sin(w*7.+.6),6.)*.22;gl_FragColor=vec4(uLs*vec3(1.,.80,.56)*a*uO.w*.46,1.);
             #include <colorspace_fragment>
             }` })); this.glanz.frustumCulled = false; this.glanz.renderOrder = 39; this.glanz.visible = false; szene.add(this.glanz); this.o = V();
     }
     wirf(k) { if (k > this.k) { this.k = Math.min(1, k); this.uS.value = Math.random() * 7; } }
-    setze(dt, kam) {
+    setze(dt, kam, tief = 0) {
+        this.uTi.value = tief; this.tief.visible = tief > .01;
         this.k = Math.max(0, this.k - dt * (.55 + .75 * this.k)); this.uA.value = this.k; this.uV.value = kam.aspect; this.sand.visible = this.k > .01;
         const s = U.uSonne.value, c = kam.position; this.o.copy(s).multiplyScalar(900).add(c).project(kam); const x = this.o.x, y = this.o.y, da = this.o.z < 1 && Math.abs(x) < 1.3 && Math.abs(y) < 1.3 && U.uNacht.value < .5, ziel = da ? imLicht(c.x, c.y, c.z, s) * ss(1.3, .7, Math.max(Math.abs(x), Math.abs(y))) * (1 - U.uSturm.value) * (1 - U.uNacht.value * 2) : 0; this.s = folge(this.s, ziel, 7, dt); this.uO.value.set(x, y, 1 / kam.aspect, this.s); this.glanz.visible = da && this.s > .01;
     }
