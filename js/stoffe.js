@@ -6,10 +6,10 @@ import { FARBE } from './modelle.js';
 
 import { kristallLicht, kristallFarbe } from './licht.js';
 export { kristallLicht, kristallFarbe };
-const LEUCHT = 'float an=1.-vColor.a;if(an>.01)outgoingLight=mix(outgoingLight,vColor.rgb*vColor.rgb*1.6*(1.1+uNacht*1.5),an);';
+const LEUCHT = 'float an=1.-vColor.a,ro=step(vColor.g*1.35,vColor.b)*step(vColor.g*1.35,vColor.r)*step(.12,vColor.b);an=max(an,ro);if(an>.01){outgoingLight=mix(outgoingLight,ro>.5?uRoC*(.9+.5*nWe.y)*mix(1.5,.35,uNacht)+uRoN*uNacht:vColor.rgb*vColor.rgb*1.6*(1.1+uNacht*1.5),an);}';
 // sand drifts up at the foot and lies on flat tops
 const SAND = (hoch, k = 1) => `{float sr=rx(vWelt.xz*.031)*.6+rx4(vWelt.xz*.17).g*.4;float sf=smoothstep(${hoch}*(.35+sr),${hoch}*(-.15+sr*.35),vFuss)+smoothstep(.60,.93,nWe.y+(sr-.47)*.8)*.72*${k.toFixed(2)};sf=clamp(sf,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.40,.155)*(.85+.3*sr),sf);sandF=sf;}`;
-const KOPF = 'uniform float uNacht;vec3 nWe;float sandF;';
+const KOPF = 'uniform vec3 uRoC,uRoN;uniform float uNacht;vec3 nWe;float sandF;';
 const NWE = 'nWe=inverseTransformDirection(normalize(vNormal),viewMatrix);';
 const RELIEF = (a, b, s) => `{float nah=exp(-length(vWelt-cameraPosition)*.012);vec4 u=rTri(vWelt*vec3(${a},${a}*2.6,${a}),nWe)-.5,v=rTri(vWelt*${b},nWe)-.5;vec3 st=vec3(u.r+v.b*.6*nah,(u.g+v.a*.6*nah)*1.3,u.a+v.r*.6*nah);nWe=normalize(nWe+st*${s}*(1.-sandF*.75));normal=normalize((viewMatrix*vec4(nWe,0.)).xyz)*faceDirection;}`;
 const lam = o => new T.MeshLambertMaterial({ vertexColors: true, ...o });

@@ -3,7 +3,17 @@ import * as T from '../lib/three.module.js';
 import { WELT } from './orte-daten.js';
 
 export const V = (x, y, z) => new T.Vector3(x, y, z);
+export const ROHSTOFFE = {
+    A: { name: 'Sonnenharz', c: [.46, .185, .030], d: [.085, .030, .012], g: [1.25, .70, .22], n: [.30, .085, .012] }, B: { name: 'Blitzglas', c: [.42, .45, .25], d: [.10, .10, .055], g: [1.10, 1.15, .80], n: [.05, .07, .035] },
+    C: { name: 'Kupferbluete', c: [.33, .085, .030], d: [.045, .21, .185], g: [.75, .42, .28], n: [.05, .012, .005] }, D: { name: 'Goldstaub', c: [.62, .39, .085], d: [.16, .085, .030], g: [1.7, 1.15, .42], n: [.14, .075, .012] }
+};
+export const ROH = ROHSTOFFE[new URLSearchParams(location.search).get('roh')] || ROHSTOFFE.C;
+// a lump of it, drawn on a square: broken facets, dark edge, light that shines through from behind
+export const BROCKEN = `uniform vec3 uRoC,uRoD,uRoG,uRoN;
+vec4 brocken(vec2 q,float s,float zeit,float nacht){float w=atan(q.y,q.x)+s*2.4,k=6.28319/7.,f=floor(w/k+.5),r=length(q)*cos(w-f*k)/.66;float a=smoothstep(1.,.93,r);float fa=fract(sin(f*12.9+s*78.2)*437.5),in_=step(r,.52),hl=mix(.45+.75*fa,.95+.35*sin(s*9.),in_)+.35*q.y;
+  vec3 c=mix(uRoC*1.55*hl,uRoD*1.3,smoothstep(.80,.97,r)*.85);c+=uRoG*.16*(1.-r)*(1.-nacht);float bl=pow(max(0.,sin(zeit*1.7+s*31.)),40.);float st=max(0.,1.-abs(q.x-.1)*9.-abs(q.y-.14)*1.6)+max(0.,1.-abs(q.y-.14)*9.-abs(q.x-.1)*1.6);c*=mix(1.,.30,nacht);c+=uRoG*st*st*bl*1.3*(1.-nacht*.7)+uRoN*nacht*(.6+.4*sin(zeit*1.3+s*7.))*(1.-r*.6);return vec4(c,a);}`;
 export const U = {
+    uRoC: { value: new T.Vector3(...ROH.c) }, uRoD: { value: new T.Vector3(...ROH.d) }, uRoG: { value: new T.Vector3(...ROH.g) }, uRoN: { value: new T.Vector3(...ROH.n) },
     uZeit: { value: 0 }, uSonne: { value: V(.8, .3, -.52).normalize() }, uMond: { value: V(-.33, .37, -.92).normalize() }, uMond2: { value: V(-.12, .5, -.93).normalize() },
     uDunstA: { value: V(.5, .3, .25) }, uDunstB: { value: V(.8, .4, .17) }, uDunstG: { value: V(.65, .36, .13) }, uDichte: { value: 1 },
     uZenit: { value: V(.055, .12, .27) }, uMitte: { value: V(.26, .36, .52) }, uNacht: { value: 0 }, uSturm: { value: 0 }, uWolke: { value: V(.72, .4, .32) }, uWolkeS: { value: V(1.5, .86, .46) }, uBlitz: { value: 0 },

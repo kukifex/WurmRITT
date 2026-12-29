@@ -7,7 +7,7 @@ export const ORTE = [
     { nr: 2, id: 'rampen', name: 'Rampenfelsen', x: -720, z: 900, r: 300 },
     { nr: 3, id: 'stadt', name: 'Versunkene Stadt', x: -360, z: 110, r: 230 },
     { nr: 4, id: 'hoehlen', name: 'Kristallhöhlen', x: 350, z: -700, r: 210 },
-    { nr: 5, id: 'glimmer', name: 'Glimmerfelder', x: 1370, z: -120, r: 290 },
+    { nr: 5, id: 'glimmer', name: 'Rostfelder', x: 1370, z: -120, r: 290 },
     { nr: 6, id: 'fabrik', name: 'Raumfabrik', x: 1230, z: -960, r: 240 },
     { nr: 7, id: 'hafen', name: 'Raumhafen', x: 640, z: 210, r: 230 },
     { nr: 8, id: 'wrack', name: 'Schiffswrack', x: -1330, z: 290, r: 220 },
@@ -68,7 +68,7 @@ export const START = { x: 0, z: 1338, w: 0 };
 
 // mining fields: the company digs for glimmer here. m = machines [kind, how many]; the first is the big field, the last the pit of the colossus
 export const FELDER = [
-    { nr: 0, name: 'Glimmerfelder', x: 1370, z: -120, r: 270, m: [['ernter', 3], ['laeufer', 4], ['kaefer', 7], ['turm', 3], ['panzer', 5]] },
+    { nr: 0, name: 'Rostfelder', x: 1370, z: -120, r: 270, m: [['ernter', 3], ['laeufer', 4], ['kaefer', 7], ['turm', 3], ['panzer', 5]] },
     { nr: 1, name: 'Kleiner Schürfplatz', x: 235, z: 1120, r: 85, m: [['kaefer', 6], ['panzer', 2]] },
     { nr: 2, name: 'Dünengrube', x: -70, z: 610, r: 150, m: [['ernter', 1], ['kaefer', 5], ['panzer', 3]] },
     { nr: 3, name: 'Bohrfeld Süd', x: -745, z: 455, r: 110, m: [['turm', 3], ['walze', 2], ['kaefer', 4]] },

@@ -84,7 +84,7 @@ export class Gelaende {
                 // rings that run through the sand after an impact
                 vWell=0.;for(int i=0;i<4;i++){vec4 w=uWelle[i];if(w.w>.01){vec2 d=xz-w.xy;float l=length(d)+.01,br=2.2+w.z*.07,e=(l-w.z)/br;if(abs(e)<3.){float v=w.w*exp(-e*e);hh+=v;vNeig+=d/l*(-2.*e*v/br);vWell+=v;}}}
                 vec3 transformed=vec3(xz.x,hh,xz.y);`,
-            pars: `uniform sampler2D tNeig,tMaske,tRippel,tSpur,tOben;uniform vec4 uKL[10];uniform vec3 uKF[10];uniform vec2 uSpurM,uWind;uniform float uSturm,uGlimmer,uNacht,uTempo,uBoe;varying float vWell;float frisch;uniform vec3 uMitte;varying vec2 vNeig;varying float vSchatt;
+            pars: `uniform sampler2D tNeig,tMaske,tRippel,tSpur,tOben;uniform vec4 uKL[10];uniform vec3 uKF[10];uniform vec2 uSpurM,uWind;uniform vec3 uRoC,uRoD,uRoG,uRoN;uniform float uSturm,uGlimmer,uNacht,uTempo,uBoe;varying float vWell;float frisch;uniform vec3 uMitte;varying vec2 vNeig;varying float vSchatt;
                 vec4 mk;float ent,glanzS;vec3 nW;`,
             farbe: `ent=length(vWelt-cameraPosition);vec2 xz=vWelt.xz;vec2 uvW=(xz+${HALB + 1}.)/${WELT}.;mk=texture2D(tMaske,uvW);vec2 ne=texture2D(tNeig,uvW).rg+vNeig;
                 vec2 sd=abs(xz-uSpurM);float sw=1.-smoothstep(108.,124.,max(sd.x,sd.y));vec2 su=xz/${SPUR_M}.;const float se=1./${SPUR_N}.;vec4 s0=texture2D(tSpur,su),s1=texture2D(tSpur,su+vec2(se,0.)),s2=texture2D(tSpur,su+vec2(0.,se));
@@ -115,8 +115,9 @@ export class Gelaende {
                 if(glanzS>.01){vec3 rf=reflect(bl,nW);float fr=pow(1.-max(dot(-bl,nW),0.),4.);outgoingLight=mix(outgoingLight,mix(dunst(normalize(vec3(rf.x,0.,rf.z))),uMitte,smoothstep(0.,.4,rf.y)),glanzS*(.10+.62*fr));outgoingLight+=sf*pow(max(dot(rf,uSonne),0.),90.)*glanzS*.9;}
                 // at night freshly stirred sand glows for a while, like the sea
                 if(uNacht>.02&&frisch+vWell>.004){float ko=.35+.9*rx4(vWelt.xz*.13+uZeit*.004).b*rx(vWelt.xz*.05);float fu=step(.93,zu)*2.2*exp(-ent*.03);outgoingLight+=vec3(.03,.62,.95)*(frisch*frisch*(ko*ko*1.1+fu)*.42+min(vWell,1.)*.20)*uNacht;}
-                // glimmer: veins that breathe with light
-                if(mk.b>.01){float a=rx4(vWelt.xz*.0105).r,b=rx4(vWelt.xz*.0105+.43).g;float ad=smoothstep(.036,.004,abs(a-b))*mk.b;float kn=step(.965,rx4(vWelt.xz*.19).b*.6+zu*.42)*mk.b*exp(-ent*.02);float pu=.65+.35*sin(uZeit*1.3+a*40.);outgoingLight+=(vec3(1.15,.13,.72)*ad*pu*(1.0+uNacht*1.1)+vec3(1.4,.45,1.1)*kn*1.5)*uGlimmer;}
+                // veins of the raw material: a dark crust, a grainy core that takes the light like the sand, glints in the sun, a trace of ember at night
+                if(mk.b>.01){vec2 kr=(rx4(vWelt.xz*.11).rg-.5)*.012;float a=rx4(vWelt.xz*.0105).r+kr.x,b=rx4(vWelt.xz*.0105+.43).g+kr.y;float ab=abs(a-b)+(1.-mk.b)*.03,gn=rx4(vWelt.xz*.47).b,g3=rx4(vWelt.xz*1.9).g;float kern=smoothstep(.026,.012,ab+(gn-.47)*.030)*smoothstep(.0,.25,mk.b),rand=smoothstep(.050,.022,ab+(gn-.47)*.040)*smoothstep(.0,.25,mk.b);float br=smoothstep(.60,.66,gn*.6+zu*.12+.30*mk.b*(1.-smoothstep(.03,.16,ab)))*mk.b;kern=max(kern,br*.9);rand=max(rand,br);
+                  vec3 li=outgoingLight/max(diffuseColor.rgb,vec3(.03));outgoingLight=mix(outgoingLight,li*uRoD*(.7+.6*g3),rand*.72);outgoingLight=mix(outgoingLight,li*uRoC*(.45+1.15*g3),kern*.90*uGlimmer);outgoingLight+=sf*uRoG*kern*(step(.93,zu)*smoothstep(.45,.95,hs+zu*.1)*1.1*exp(-ent*.03)+.05*pow(max(dot(bl,uSonne),0.),4.));outgoingLight+=uRoN*kern*uNacht*(.35+.65*smoothstep(.35,.7,rx(vWelt.xz*.02+uZeit*.006)));}
             }`
         }); mat.uE = uE; return mat;
     }

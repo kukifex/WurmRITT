@@ -43,10 +43,10 @@ export class Linse {
               #include <colorspace_fragment>
               }` })); this.sand.frustumCulled = false; this.sand.renderOrder = 40; this.sand.visible = false; szene.add(this.sand);
         this.uTi = { value: 0 }; this.tief = new T.Mesh(q, new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { ...U, uTi: this.uTi, uV: this.uV, uLs: licht.uLs }, vertexShader: 'varying vec2 q;void main(){q=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
-            fragmentShader: `uniform float uTi,uV,uTempo,uZeit;uniform vec3 uLs;varying vec2 q;${RAUSCH}
+            fragmentShader: `uniform float uTi,uV,uTempo,uZeit;uniform vec3 uLs,uRoC;varying vec2 q;${RAUSCH}
               // rushing through the sand: grains stream out of the middle, veins of glimmer flare up, a little daylight from above
               void main(){vec2 p=vec2(q.x*uV,q.y+.05);float r=length(p)+.02,w=atan(p.y,p.x)/6.28319,l=log(r);float t=uZeit*(.25+uTempo*1.1);float a=rx(vec2(w*2.,l*.22-t*.5))*.6+rx4(vec2(w*6.,l*.5-t*1.1)).g*.4,k=rx4(vec2(w*31.,l*1.3-t*2.2)).b;vec3 c=mix(vec3(.035,.014,.006),vec3(.42,.19,.07),smoothstep(.30,.72,a)*smoothstep(.0,1.1,r))*(.7+.6*k);c+=vec3(.9,.5,.2)*smoothstep(.66,.80,k)*.30*smoothstep(.1,.8,r);
-                float ad=smoothstep(.022,.0,abs(rx(vec2(w*2.+.2,l*.16-t*.4))-rx4(vec2(w*2.+.6,l*.16-t*.4)).g));c+=vec3(1.2,.16,.8)*ad*.55*smoothstep(.05,.5,r);c+=uLs*vec3(.10,.05,.02)*smoothstep(-.1,1.3,q.y);c*=smoothstep(1.9,.5,r);gl_FragColor=vec4(c,uTi);
+                float ad=smoothstep(.022,.0,abs(rx(vec2(w*2.+.2,l*.16-t*.4))-rx4(vec2(w*2.+.6,l*.16-t*.4)).g));c+=uRoC*ad*1.2*smoothstep(.05,.5,r);c+=uLs*vec3(.10,.05,.02)*smoothstep(-.1,1.3,q.y);c*=smoothstep(1.9,.5,r);gl_FragColor=vec4(c,uTi);
               #include <tonemapping_fragment>
               #include <colorspace_fragment>
               }` })); this.tief.frustumCulled = false; this.tief.renderOrder = 38; this.tief.visible = false; szene.add(this.tief);

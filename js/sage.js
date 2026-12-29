@@ -17,7 +17,7 @@ export const HARFEN = [
     { name: 'Harfe der Tiefe', x: -540, z: 690, w: 1.1, art: 'tief', zeichen: 'tauch', hin: 'Tauche unter ihr hindurch', spruch: 'Unter dem Sand ist es nie ganz still.' },
     { name: 'Harfe des Himmels', x: 1010, z: 440, w: -.7, art: 'luft', zeichen: 'los', hin: 'Spring durch die Saiten', spruch: 'Für einen Atemzug gehört dir der Himmel.' },
     { name: 'Harfe der Rufe', x: 40, z: -330, w: .1, art: 'ruf', zeichen: 'ruf', hin: 'Ruf sie!', spruch: 'Sie hat nur auf eine Antwort gewartet.' },
-    { name: 'Harfe des Flusses', x: -980, z: -400, w: .9, art: 'fluss', zeichen: 'schub', hin: 'Fülle den rosa Bogen, dann hindurch', spruch: 'Nicht schneller. Leichter.' },
+    { name: 'Harfe des Flusses', x: -980, z: -400, w: .9, art: 'fluss', zeichen: 'schub', hin: 'Fülle den türkisen Bogen, dann hindurch', spruch: 'Nicht schneller. Leichter.' },
     { name: 'Harfe des Windes', x: 830, z: -650, w: -.5, art: 'gleit', zeichen: 'schub', hin: 'Gleite durch die Saiten', spruch: 'Der Wind trägt, wer sich tragen lässt.' },
     { name: 'Harfe der Wellen', x: -610, z: -1130, w: .4, art: 'delfin', zeichen: 'los', hin: 'Zwei Delfinsprünge, ganz nah', spruch: 'Auch Sand kann ein Meer sein.' }
 ];

@@ -1,7 +1,7 @@
 // wurm.js - worms of every size (8 to over 400 m): one geometry, bent in the vertex shader along the trail of the head.
 // A group of worms is one draw call; every worm owns two rows of a data texture (way points, sideways vectors).
 import * as T from '../lib/three.module.js';
-import { U, stoff, malen, DUNST, RAUSCH } from './licht.js';
+import { U, stoff, malen } from './licht.js';
 import { clamp, ss, mix, noise, fbm, hash, len, TAU } from './mathe.js';
 
 export const RING = .46, PUNKTE = 132;                        // ring length in radii; way points per worm (two ahead of the head)
@@ -38,7 +38,7 @@ function geometrie({ ringe, um, phasen, kv, zr, zn }) {
     const nor = (s, i, j) => { const q = (a, b) => P[s][clamp(a, 0, kv) * (um + 1) + ((b % um) + um) % um], u = q(i, j + 1), v = q(i, j - 1), w = q(i + 1, j), x = q(i - 1, j), a = u.map((e, k) => e - v[k]), b = w.map((e, k) => e - x[k]), c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = len(...c) || 1; return c.map(e => e / l); };
     for (let i = 0; i <= kv; i++) for (let j = 0; j <= um; j++) { const v = i / kv, a = j / um * TAU, [, , r1, ke] = kopfPunkt(v, a, 1), inn = ss(.42, .54, v), tief = ss(.56, .92, v); setz(P[0][i * (um + 1) + j], P[1][i * (um + 1) + j], nor(0, i, j), nor(1, i, j), [1, j / um, inn + tief, (1 - .55 * Math.pow(r1, 5) * (1 - inn)) * (1 - .7 * ke)]); }
     for (let i = 0; i < kv; i++) for (let j = 0; j < um; j++) { const a = o + i * (um + 1) + j; ix.push(a, a + um + 1, a + 1, a + 1, a + um + 1, a + um + 2); }
-    // a wreath of threads of light inside the lip, no teeth: this worm drinks light
+    // baleen inside the lip like a whale: this worm sieves the sand
     for (let e = 0; e < zr; e++) for (let i = 0; i < zn; i++) {
         const a = (i + (e % 2) * .5 + (hash(i, e, 5) - .5) * .35) / zn * TAU, ca = Math.cos(a), sa = Math.sin(a), v = .485 + e * .30 / zr, L = (.42 - e * .12 / zr) * (.6 + .6 * hash(i, e, 1)), st = [];
         for (const s of [0, 1]) { const [ra, zz] = kopfPunkt(v, a, s), y = s ? [-ca, -sa, .55 - e * .07] : [-ca * .5, -sa * .5, -1], yl = len(...y), Y = y.map(q => q / yl), X = [-sa, ca, 0], W = [X[1] * Y[2] - X[2] * Y[1], X[2] * Y[0] - X[0] * Y[2], X[0] * Y[1] - X[1] * Y[0]], l = L * (s ? 1 : .45), b = .030 * l * 1.1; st.push({ B: [ca * (ra + .02), sa * (ra + .02), zz], X, Y, W, l, b }); }
@@ -62,25 +62,6 @@ void wurmForm(out vec3 P,out vec3 No){vec3 c,t,q,h;float R=aW1.y,L=aW1.z;
   else{wurmPunkt(0.,c,t,q,h);vec3 p=mix(position,aOffen,aW1.w)*R*1.05,n=mix(normal,aNO,aW1.w);P=c+q*p.x+h*p.y+t*p.z;No=normalize(q*n.x+h*n.y+t*n.z);vAchse=t;vRing=vec2(aDat.y,-p.z/(R*${RING}));}
   vHaut=aW3.w;vDat=aDat;vGlut=vec4(aW2.rgb,aW2.a-(aDat.x<.5?position.z*${RING}*R/L:0.)*1.15);}`;
 
-// ---------- sails along the flanks, a fan at the tail and two feelers: the silhouette of our worm ----------
-function segelGeo(paare, nu, nv) {
-    const p = [], f = [], ix = []; const flaeche = (art, ort, gr, ph, se, a, b) => { const o = p.length / 3; for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) { p.push(i / a, j / b, se); f.push(art, ort, gr, ph); } for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const q = o + j * (a + 1) + i; ix.push(q, q + 1, q + a + 1, q + 1, q + a + 2, q + a + 1); } };
-    for (const se of [-1, 1]) { for (let k = 0; k < paare; k++) { const u = k / (paare - 1); flaeche(0, .30 + .56 * u, .75 + .55 * Math.sin(u * Math.PI) , k * .8, se, nu, nv); } flaeche(0, .955, 1.7, 9, se, nu, nv); flaeche(1, 0, 1, 0, se, 18, 1); flaeche(2, 0, 1, 0, se, 18, 1); }
-    const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('aF', new T.Float32BufferAttribute(f, 4)); g.setIndex(ix); return g;
-}
-const SEGEL_V = VPARS.replace('attribute vec3 aOffen,aNO;attribute vec4 aDat,aW1', 'attribute vec4 aF,aW1').replace(/varying vec4 vDat[^\n]*\n/, '\n').replace(/void wurmForm[\s\S]*$/, '') + `varying vec4 vS;varying vec3 vW,vG,vN;varying float vA;
-void main(){float R=aW1.y,L=aW1.z,u=position.x,v=position.y,se=position.z,rg=aW3.z;vec3 c,t,q,h,P;if(aF.x<.5){float s=min(aF.y*L+(u-.5)*2.9*R*min(aF.z,1.2)+v*v*1.9*R*aF.z,L*1.03),e=s/R;wurmPunkt(min(s,L),c,t,q,h);c-=t*max(0.,s-L);c+=q*sin(e*.42-uWZeit*(2.2+rg*2.))*R*.42*smoothstep(.24,.85,s/L);
-    float g=pow(clamp((L-min(s,L))/(L*.42),0.,1.),.62);float w=.36+(.16+.20*rg)*sin(uWZeit*(1.5+rg*2.6)-aF.w-u*1.4)*(.3+v)+.18*v;vec3 di=q*se*cos(w)+h*sin(w);float ho=R*1.75*aF.z*pow(sin(3.14159*clamp(u*.86+.10,0.,1.)),.55)*(1.-.16*pow(abs(cos(u*12.57)),3.)*v);P=c+di*(R*g*.90+ho*v);vN=normalize(h*cos(w)-q*se*sin(w));vA=1.;}
-  else{wurmPunkt(0.,c,t,q,h);float b=.075*R*(1.-.72*u)*(v*2.-1.),sc=.18*sin(uWZeit*(1.8+rg*3.)-u*3.+se)*u;vec3 x=q*se*(.50+1.25*u+.35*u*u+sc)+h*(.62+1.75*sin(u*1.9)-.35*rg*u)+t*(1.05+1.55*u-(1.0+1.5*rg)*u*u);vec3 br=aF.x<1.5?normalize(h*.6-q*se*.8):t;P=c+x*R+br*b;vN=h;vA=2.;}
-  vS=vec4(u,v,aF.w,aF.z);vW=P;vG=aW2.rgb*(.45+.55*aW2.a);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`;
-const SEGEL_F = `uniform vec3 uHell;uniform float uNacht,uWZeit;varying vec4 vS;varying vec3 vW,vG,vN;varying float vA;${RAUSCH}${DUNST}
-void main(){vec3 dv=vW-cameraPosition,bl=normalize(dv);float u=vS.x,v=vS.y;vec3 c;float a;float so=pow(max(dot(bl,uSonne),0.),3.);
-  if(vA<1.5){float ri=pow(.5+.5*cos(u*37.7),6.)*smoothstep(1.,.2,v*.8),ra=smoothstep(.80,.97,v)+smoothstep(.06,.0,u)+smoothstep(.94,1.,u)*.6,n=rx(vec2(u*.7+vS.z,v*.5));a=(.62+.3*ri+.25*n)*smoothstep(1.,.985,v);vec3 g=vG/max(max(vG.r,vG.g),max(vG.b,.3));c=mix(vec3(.20,.10,.07),g*.55+vec3(.10,.05,.04),smoothstep(.05,.9,v)*.75)*(.55+.7*n)*(1.-.45*ri);float li=.45+.55*abs(dot(normalize(vN),uSonne))+1.1*so;c*=uHell*li;c+=vG*(ra*.42+ri*.10+.05)*(.55+.45*sin(uWZeit*2.2-vS.z*1.3-v*3.))*(.6+uNacht*.9);}
-  else{a=smoothstep(0.,.35,v)*smoothstep(1.,.65,v);float sp=smoothstep(.80,1.,u);c=vec3(.16,.09,.06)*uHell+vG*(.10+1.7*sp)*(.8+.2*sin(uWZeit*3.));a=max(a*.95,0.);}
-  a*=smoothstep(3.,15.,length(dv));if(a<.02)discard;c=mix(c,dunst(bl),dunstMenge(dv,vW.y));gl_FragColor=vec4(c,a);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
 export const wurmLicht = { value: new T.Vector3(1, 1, 1) };
 
 let tHaut = null;
@@ -98,21 +79,20 @@ export class WurmGruppe {
               vec3 aussen=mix(vec3(.150,.080,.055),vec3(.300,.168,.105),g.r*.8+g2.g*.5-.1)*dk;if(vHaut>.5){float mu=g.r*.8+g2.g*.5-.1;if(vHaut<1.5)aussen=mix(vec3(.36,.25,.16),vec3(.68,.53,.36),mu)*dk;else if(vHaut<2.5){float ti=smoothstep(.42,.58,fract(vRing.y*.5+.22*sin(vRing.x*25.)+g.g*.5));aussen=mix(vec3(.62,.27,.055),vec3(.035,.022,.018),ti)*(.6+.8*mu)*dk;}else if(vHaut<3.5)aussen=mix(vec3(.018,.020,.028),vec3(.085,.085,.11),mu)*dk;else if(vHaut<4.5)aussen=mix(vec3(.03,.12,.20),vec3(.14,.42,.55),mu)*dk;else if(vHaut>5.5){vec2 pl=vec2(vRing.x*14.+floor(vRing.y)*.5,fract(vRing.y));float ni=smoothstep(.13,.06,length((fract(pl)-vec2(.5,.16))*vec2(.45,1.)));float fu=smoothstep(.46,.5,abs(fract(pl.x)-.5));aussen=mix(vec3(.17,.18,.20),vec3(.52,.53,.55),mu)*dk*(1.-.6*fu)+ni*.22;aussen=mix(aussen,vec3(.30,.12,.05),smoothstep(.55,.75,g.g)*.6);}else aussen=mix(vec3(.42,.22,.035),vec3(.95,.62,.16),mu)*dk;}
               float sd=smoothstep(.30,1.15,nWe.y+(g.g-.47)*1.1+(g2.r-.47)*.9);aussen=mix(aussen,vec3(.50,.25,.105)*(.75+.35*g2.b),sd*(vHaut>1.5?.22:.58)*smoothstep(.12,.5,dk));aussen=mix(aussen,vec3(.36,.215,.125)*dk,smoothstep(.0,-.75,nWe.y)*.55);
               vec3 innen_=mix(vec3(.26,.080,.055),vec3(.035,.006,.005),clamp(vDat.z-1.,0.,1.))*(.72+.28*cos(vRing.x*6.2831853*58.))*vDat.w;
-              diffuseColor.rgb=vDat.x>1.5?vec3(.05,.035,.03):mix(aussen,innen_,clamp(vDat.z,0.,1.));
+              diffuseColor.rgb=vDat.x>1.5?mix(vec3(.10,.065,.04),vec3(.40,.30,.19),vDat.z):mix(aussen,innen_,clamp(vDat.z,0.,1.));
               float ph=fract(vRing.y),win=vRing.x*6.2831853,wa=min(abs(win-.52),abs(win-2.62));glut=vDat.x<.5?smoothstep(.030,.012,wa)*smoothstep(.24,.29,ph)*smoothstep(.62,.57,ph)*(1.-step(floor(vRing.y),1.)):0.;diffuseColor.rgb*=1.-glut*.7;`,
             normal: `{vec3 ax=normalize(vAchse-nWe*dot(vAchse,nWe)),um=cross(ax,nWe);float st=vDat.x>1.5?0.:(vDat.x>.5?.75*(1.-clamp(vDat.z*1.4,0.,1.)):1.);float nah=exp(-length(vWelt-cameraPosition)*.03);vec2 q=(hk4.rg-.5)*st;vec4 fe=rTri(vWelt*.42,nWe)-.5;
               nWe=normalize(nWe*.55-um*q.x*1.9+ax*-q.y*1.9+(fe.xyz+vec3(fe.a,fe.r,fe.b)*.5)*.30*nah*st);normal=normalize((viewMatrix*vec4(nWe,0.)).xyz)*faceDirection;}`,
-            ende: `{float an=clamp(vGlut.a*6.,0.,1.);if(vHaut>3.5&&vHaut<5.5&&vDat.x<.5){float fa=(1.-hk4.a);outgoingLight+=(vHaut<4.5?vec3(.05,.65,.95):vec3(.9,.45,.05))*fa*fa*(.25+.2*sin(uZeit*2.-vRing.y*.6));}outgoingLight+=vGlut.rgb*glut*(.14+.95*an)*(1.+uNacht*.35);if(vDat.x>1.5)outgoingLight+=(vGlut.rgb*.45+.12)*vDat.z*(.7+.3*sin(uZeit*3.+vRing.x*40.));}`
+            ende: `{float an=clamp(vGlut.a*6.,0.,1.);if(vHaut>3.5&&vHaut<5.5&&vDat.x<.5){float fa=(1.-hk4.a);outgoingLight+=(vHaut<4.5?vec3(.05,.65,.95):vec3(.9,.45,.05))*fa*fa*(.25+.2*sin(uZeit*2.-vRing.y*.6));}outgoingLight+=vGlut.rgb*glut*(.14+.95*an)*(1.+uNacht*.35);}`
         });
         const dm = new T.MeshDepthMaterial(); dm.onBeforeCompile = q => { Object.assign(q.uniforms, un); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\n' + VPARS).replace('#include <begin_vertex>', 'vec3 wP,wN;wurmForm(wP,wN);vec3 transformed=wP;'); }; dm.customProgramCacheKey = () => 'wurmtiefe';
         this.mesh = new T.Mesh(g, m); this.mesh.customDepthMaterial = dm; this.mesh.frustumCulled = false; this.mesh.castShadow = schatten; this.mesh.receiveShadow = true; szene.add(this.mesh); this.liste = [];
-        const sg = this.sg = fein === 'klein' ? segelGeo(4, 6, 3) : fein === 'mittel' ? segelGeo(6, 8, 4) : segelGeo(8, 14, 6); [1, 2, 3].forEach((k, i) => sg.setAttribute('aW' + k, this.w[i])); sg.instanceCount = 0; this.segel = new T.Mesh(sg, new T.ShaderMaterial({ transparent: true, side: T.DoubleSide, uniforms: { ...U, tWurm: un.tWurm, uWZeit: U.uZeit, uHell: wurmLicht }, vertexShader: SEGEL_V, fragmentShader: SEGEL_F })); this.segel.frustumCulled = false; this.segel.renderOrder = 12; szene.add(this.segel);
     }
     neu(o) { const w = new Koerper(this, o); this.liste.push(w); return w; }
     // only visible worms are written; dead rows cost nothing
     hochladen() {
         let n = 0, ri = 1; for (const w of this.liste) { if (!w.sichtbar || n >= this.max) { continue; } w.schreibe(n); const i = n * 4, [a, b, c] = this.w; a.array[i] = n; a.array[i + 1] = w.R; a.array[i + 2] = w.L; a.array[i + 3] = w.auf; b.array[i] = w.farbe[0]; b.array[i + 1] = w.farbe[1]; b.array[i + 2] = w.farbe[2]; b.array[i + 3] = w.glut; c.array[i] = w.rest; c.array[i + 1] = w.ds; c.array[i + 2] = w.regung; c.array[i + 3] = w.haut || 0; ri = Math.max(ri, w.L / (w.R * RING) + 2); n++; }
-        const u = this.g.userData; this.g.setDrawRange(0, u.kopf + Math.min(u.alle, Math.ceil(ri)) * u.ring); this.g.instanceCount = n; this.mesh.visible = this.segel.visible = n > 0; this.sg.instanceCount = n; if (n) { for (const a of this.w) { a.needsUpdate = true; } this.tex.needsUpdate = true; } return n;
+        const u = this.g.userData; this.g.setDrawRange(0, u.kopf + Math.min(u.alle, Math.ceil(ri)) * u.ring); this.g.instanceCount = n; this.mesh.visible = n > 0; if (n) { for (const a of this.w) { a.needsUpdate = true; } this.tex.needsUpdate = true; } return n;
     }
 }
 

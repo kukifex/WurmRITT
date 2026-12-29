@@ -18,7 +18,7 @@ const n = o => Object.keys(o).length; export const zahl = { orte: () => Object.k
 export const AUSSEHEN = [
     ['umhang', 0, 'Rot'], ['umhang', 1, 'Blau', 'orte', 2], ['umhang', 2, 'Grün', 'orte', 4], ['umhang', 3, 'Gelb', 'funde', 4], ['umhang', 4, 'Lila', 'orte', 8], ['umhang', 5, 'Weiß', 'funde', 12],
     ['muster', 0, 'Schlicht'], ['muster', 1, 'Goldsaum', 'kunst', 3], ['muster', 2, 'Streifen', 'funde', 7], ['muster', 3, 'Sterne', 'begeg', 3], ['muster', 4, 'Flammen', 'kunst', 7], ['muster', 5, 'Nachthimmel', 'funde', 25],
-    ['linie', 0, 'Glut'], ['linie', 1, 'Eis', 'orte', 3], ['linie', 2, 'Gift', 'kunst', 5], ['linie', 3, 'Sonne', 'tore', 6], ['linie', 4, 'Glimmer', 'orte', 10], ['linie', 5, 'Regenbogen', 'begeg', 6],
+    ['linie', 0, 'Glut'], ['linie', 1, 'Eis', 'orte', 3], ['linie', 2, 'Gift', 'kunst', 5], ['linie', 3, 'Sonne', 'tore', 6], ['linie', 4, 'Rosenrot', 'orte', 10], ['linie', 5, 'Regenbogen', 'begeg', 6],
     ['haut', 0, 'Wüste'], ['haut', 1, 'Hell', 'stufe', 2], ['haut', 2, 'Tiger', 'stufe', 3], ['haut', 3, 'Obsidian', 'stufe', 4], ['haut', 4, 'Kristall', 'orte', 12], ['haut', 5, 'Gold', 'funde', 40], ['haut', 6, 'Stahl', 'schrott', 60],
     ['staub', 0, 'Sand'], ['staub', 1, 'Rot', 'tore', 3], ['staub', 2, 'Blau', 'funde', 10], ['staub', 3, 'Violett', 'begeg', 4], ['staub', 4, 'Goldfunken', 'kunst', 10], ['staub', 5, 'Weiß', 'orte', 7], ['staub', 6, 'Ruß', 'schrott', 25],
     ['muster', 6, 'Zahnräder', 'felder', 4], ['linie', 6, 'Hochspannung', 'felder', 9]

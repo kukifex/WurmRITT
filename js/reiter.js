@@ -6,6 +6,7 @@ import { G } from './reiter-knochen.js';
 import { clamp, ss, mix, noise, TAU } from './mathe.js';
 import { RING } from './wurm.js';
 import { aufsprung } from './aufsprung.js';
+import { Haende } from './haende.js';
 
 export const GROSS = 1.32;                                    // size of a person in the game world
 export const FARBEN = [                                       // one per player: cloak, light lines, sign (for people who do not see colours)
@@ -51,11 +52,12 @@ export class Reiter {
         // harness: two broad belts around the worm with a row of rings, the ropes are tied to the front one
         const gb = new T.TorusGeometry(1, .055, 6, 44).scale(1, 1, 4.2), gr2 = new T.TorusGeometry(.10, .024, 6, 12), pb = [], nb = [], ib = []; const dazu = (q, w0) => { const o = pb.length / 3, a = q.attributes.position, b = q.attributes.normal, c0 = Math.cos(w0 || 0), s0 = Math.sin(w0 || 0); for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i) + (w0 === undefined ? 0 : 1.09); pb.push(x * c0 + y * s0, y * c0 - x * s0, a.getZ(i)); nb.push(b.getX(i) * c0 + b.getY(i) * s0, b.getY(i) * c0 - b.getX(i) * s0, b.getZ(i)); } for (const i of q.index.array) { ib.push(i + o); } }; dazu(gb); for (let i = -3; i <= 3; i++) { dazu(gr2, i * .38); }
         const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(pb, 3)); gg.setAttribute('normal', new T.Float32BufferAttribute(nb, 3)); gg.setIndex(ib); this.gurt = new T.InstancedMesh(gg, stoff(new T.MeshLambertMaterial({ color: 0x6b3f22, side: T.DoubleSide }), { name: 'gurt', defines: { GEL_SCHATTEN: '4.' }, farbe: '{float r=length(vObj.xy),na=step(1.075,r);diffuseColor.rgb=mix(diffuseColor.rgb*(.7+.6*rx4(vWelt.xz*.6).g),vec3(.85,.55,.20),na);}' }), 2); this.gurt.frustumCulled = false; this.gurt.castShadow = true; szene.add(this.gurt);
+        this.hd = new Haende(szene, this.gruppe);
         // cloth state
         this.c = new Float32Array(NU * NV * 3); this.cv = new Float32Array(NU * NV * 3); this.kalt = true; Object.assign(this, { hock: .1, hockV: 0, seit: 0, vor: 0, t: Math.random() * 50, mat: new T.Matrix4(), rot: new T.Quaternion(), pos: V(), erst: true, haken: [V(), V()], vAlt: 0 }); this.setzeFarbe(farbe);
     }
     setzeFarbe(f, muster = 0) { this.farbe = f; this.uF.value.set(...FARBEN[f].umhang); this.uMu.value = muster; }
-    zeige(an) { this.gruppe.visible = this.seil.visible = this.gurt.visible = an; }
+    zeige(an) { this.gruppe.visible = this.seil.visible = this.gurt.visible = an; this.hd.zeige(an); }
     // where the rider stands: a fixed fold of the worm's back
     basis(f, dt) {
         const k = f.k, r = RING * k.R, s = (Math.round(f.sitz / r) + .45) * r, a = k.ort(s, A6), px = a[0], py = a[1], pz = a[2], qx = a[3], qy = a[4], qz = a[5], b = k.ort(s - .8, B6), bx = b[0], by = b[1], bz = b[2], c = k.ort(s + .8, B6); v1.set(bx - c[0], by - c[1], bz - c[2]).normalize(); v2.set(qx, qy, qz); v2.addScaledVector(v1, -v2.dot(v1)).normalize(); v3.crossVectors(v2, v1);
@@ -118,13 +120,13 @@ export class Reiter {
     }
     zug(a, b, l, fest, st = .5) { const c = this.c, x = c[a] - c[b], y = c[a + 1] - c[b + 1], z = c[a + 2] - c[b + 2], d = Math.hypot(x, y, z) || 1e-5, s = (d - l) / d * (st < .5 && d > l ? 0 : st); if (fest) { const q = s * 2; c[a] -= x * q; c[a + 1] -= y * q; c[a + 2] -= z * q; } else { c[a] -= x * s; c[a + 1] -= y * s; c[a + 2] -= z * s; c[b] += x * s; c[b + 1] += y * s; c[b + 2] += z * s; } }
     seile(f) {
-        for (let i = 0; i < 2; i++) { const k0 = f.k, sg = i ? this.s + 1.5 + k0.R * .5 : Math.max(.2, this.s - 3.2 - k0.R * 1.3); k0.ort(Math.max(0, sg - .4), A6); k0.ort(sg + .4, B6); v1.set(A6[0] - B6[0], A6[1] - B6[1], A6[2] - B6[2]).normalize(); v2.set(A6[3], A6[4], A6[5]).addScaledVector(v1, -v2.dot(v1)).normalize(); v3.crossVectors(v2, v1); m1.makeBasis(v2, v3, v4.copy(v1).negate()).scale(v5.setScalar(k0.R * 1.0)).setPosition((A6[0] + B6[0]) / 2, (A6[1] + B6[1]) / 2, (A6[2] + B6[2]) / 2); this.gurt.setMatrixAt(i, m1); } this.gurt.instanceMatrix.needsUpdate = true;
+        for (let i = 0; i < 2; i++) { const k0 = f.k, sg = i ? this.s + 1.5 + k0.R * .5 : Math.max(.2, this.s - 3.2 - k0.R * 1.3); k0.ort(Math.max(0, sg - .4), A6); k0.ort(sg + .4, B6); v1.set(A6[0] - B6[0], A6[1] - B6[1], A6[2] - B6[2]).normalize(); v2.set(A6[3], A6[4], A6[5]).addScaledVector(v1, -v2.dot(v1)).normalize(); v3.crossVectors(v2, v1); m1.makeBasis(v2, v3, v4.copy(v1).negate()).scale(v5.setScalar(k0.R * 1.05)).setPosition((A6[0] + B6[0]) / 2, (A6[1] + B6[1]) / 2, (A6[2] + B6[2]) / 2); this.gurt.setMatrixAt(i, m1); } this.gurt.instanceMatrix.needsUpdate = true;
         const k = f.k, a = this.aS.array, N = this.seil.geometry.attributes.normal.array; let o = 0; const s = Math.max(.2, this.s - 3.2 - k.R * 1.3);
         for (let h = 0; h < 2; h++) {
-            const sg = h ? 1 : -1; k.ort(s, A6); k.ort(s + .5, B6); v1.set(A6[0] - B6[0], A6[1] - B6[1], A6[2] - B6[2]).normalize(); v2.set(A6[3], A6[4], A6[5]); v3.crossVectors(v2, v1); const w = Math.min(.42, .8 / k.R) * sg, e = this.haken[h].set(A6[0], A6[1], A6[2]).addScaledVector(v2, Math.sin(w) * k.R).addScaledVector(v3, Math.cos(w) * k.R * 1.0);
+            const sg = h ? 1 : -1; k.ort(s, A6); k.ort(s + .5, B6); v1.set(A6[0] - B6[0], A6[1] - B6[1], A6[2] - B6[2]).normalize(); v2.set(A6[3], A6[4], A6[5]); v3.crossVectors(v2, v1); const w = .38 * sg, e = this.haken[h].set(A6[0], A6[1], A6[2]).addScaledVector(v2, Math.sin(w) * k.R * 1.17).addScaledVector(v3, Math.cos(w) * k.R * 1.17);
             if (this.einstieg) { const H0 = w2.copy(w1.set(...(h ? G.handR : G.handL)).applyMatrix4(this.K[h ? 7 : 5])).applyMatrix4(this.mat); e.lerpVectors(H0, e, this.einstieg.wurf); e.y += Math.sin(this.einstieg.wurf * Math.PI) * 2.2; } const i = h ? 7 : 5, H = v4.copy(h ? w1.set(...G.handR) : w1.set(...G.handL)).applyMatrix4(this.K[i]).applyMatrix4(this.mat), l = H.distanceTo(e), dh = Math.max(0, .22 - f.v * .004) * l * .35; v5.copy(e).sub(H).normalize(); w1.crossVectors(v5, Y).normalize(); w2.crossVectors(w1, v5);
             for (let j = 0; j <= this.sg; j++) { const u = j / this.sg, y = -4 * u * (1 - u) * dh + Math.sin(this.t * 31 + u * 9) * .010 * clamp(f.v / 40) * Math.sin(u * 3.14), r = j === this.sg ? .055 : .021 * GROSS; for (let q = 0; q < 5; q++) { const c = Math.cos(q / 5 * TAU), d = Math.sin(q / 5 * TAU); N[o] = w1.x * c + w2.x * d; N[o + 1] = w1.y * c + w2.y * d; N[o + 2] = w1.z * c + w2.z * d; a[o] = H.x + (e.x - H.x) * u + N[o] * r; a[o + 1] = H.y + (e.y - H.y) * u + y + N[o + 1] * r; a[o + 2] = H.z + (e.z - H.z) * u + N[o + 2] * r; o += 3; } }
-        } this.aS.needsUpdate = true; this.seil.geometry.attributes.normal.needsUpdate = true;
+        } this.hd.setze(this.K, this.einstieg ? this.einstieg.wurf : undefined, this.haken, this.mat, this.gr); this.aS.needsUpdate = true; this.seil.geometry.attributes.normal.needsUpdate = true;
     }
 }
 const A0 = V(), A1 = V(), A2 = V(), A3 = V(), A6 = [0, 0, 0, 0, 0, 0], B6 = [0, 0, 0, 0, 0, 0], E = new T.Euler(0, 0, 0, 'YXZ'), q3 = new T.Quaternion(), w1 = V(), w2 = V(), X3 = new Float32Array(NU * NV * 3), ZW = new Float32Array(FU * NV * 3), W = [0, 0, 0, 0];
