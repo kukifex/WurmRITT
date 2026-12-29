@@ -32,7 +32,7 @@ export class Fahrt {
         const luft = this.modus === 'luft', vn = this.v / m.vm; let dreh = m.dreh * (1 - .38 * vn) * (luft ? .38 : 1) * ss(0, 5, this.v + 1.5);
         const rand = len(this.x, this.z), zurueck = ss(RAND - 190, RAND - 30, rand); if (zurueck > 0) { const w = Math.atan2(this.x, this.z), d = winkel(w - this.yaw); this.yaw += clamp(d, -1, 1) * zurueck * 2.4 * dt; }
         this.yaw -= this.lenk * dreh * dt; const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
-        const tauchen = (ein.tauch || this.zwang > 0) && !luft, vm = m.vm * (1 + .10 * this.fluss); this.fluss = clamp(this.fluss - dt0 * (this.v < m.v * .45 ? .16 : .022)); this.kratz += dt0; this.knT = Math.max(0, this.knT - dt0);
+        const tauchen = (ein.tauch || this.zwang > 0) && !luft, vm = m.vm * (1 + .10 * this.fluss + .16 * (this.rausch || 0)); this.fluss = clamp(this.fluss - dt0 * (this.v < m.v * .45 ? .16 : .022)); this.kratz += dt0; this.knT = Math.max(0, this.knT - dt0);
 
         if (!luft) {
             const w = Math.max(1.6, R * .8), g0 = grund(this.x, this.z, this.y), steig = clamp((grund(this.x + fx * w, this.z + fz * w, this.y) - grund(this.x - fx * w, this.z - fz * w, this.y)) / (2 * w), -.9, .9);
@@ -101,7 +101,7 @@ export class Fahrt {
     schreibe(fx, fz, dt) {
         const c = Math.cos(this.roll), s = Math.sin(this.roll), rx = -fz, rz = fx, cp = Math.cos(this.neig), sp = Math.sin(this.neig); // up vector of the unrolled frame, then roll around the axis
         const ux = -fx * sp, uy = cp, uz = -fz * sp, k = this.k; k.schritt(this.x, this.y, this.z, rx * c - ux * s, -uy * s, rz * c - uz * s);
-        const R = this.m.R, still = ss(6, 0, this.v), ziel = this.modus === 'boden' && this.tief < R * .5 ? R * (.42 + .75 * (this.schubt ? 1 : 0) + still * 2.7 + (this.ruf > .3 ? 1.6 : 0)) : 0; this.wach += dt; k.heben += (ziel - k.heben) * Math.min(1, dt * 2.6); k.hebL = R * (5.5 + still * 3); k.auf = this.auf; k.glut = clamp(this.v / this.m.vm * 1.15) + (this.schubt ? .25 : 0) + this.fluss * .45; k.regung = clamp(this.v / this.m.vm);
+        const R = this.m.R, still = ss(6, 0, this.v), ziel = this.modus === 'boden' && this.tief < R * .5 ? R * (.42 + .75 * (this.schubt ? 1 : 0) + still * 2.7 + (this.ruf > .3 ? 1.6 : 0)) : 0; this.wach += dt; k.heben += (ziel - k.heben) * Math.min(1, dt * 2.6); k.hebL = R * (5.5 + still * 3); k.auf = this.auf; k.glut = clamp(this.v / this.m.vm * 1.15) + (this.schubt ? .25 : 0) + this.fluss * .45 + (this.rausch || 0) * .9; k.regung = clamp(this.v / this.m.vm);
     }
 }
 const tauchKommt = e => !!e.tauch;

@@ -22,7 +22,7 @@ export const GRUPPEN = ['figur', 'fels', 'maschine', 'bauten', 'schlucht', 'hoeh
 export const KONTEXT = { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' };
 export async function baue(leinwand, { guete = 2, stand = () => { }, context } = {}) {
     const R = S.R = new T.WebGLRenderer({ canvas: leinwand, context, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!S.pruefen, stencil: false }); R.debug.checkShaderErrors = !!S.pruefen; if (S.pruefen) { R.debug.onShaderError = (gl, p, v, f) => { S.fehler = 'SHADER ' + gl.getShaderInfoLog(v) + gl.getShaderInfoLog(f) + gl.getProgramInfoLog(p); console.error(S.fehler); }; }
-    R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .92; R.info.autoReset = false; stand(.05); grundTexturen(R);
+    R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; S.schattenNeu = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .92; R.info.autoReset = false; stand(.05); grundTexturen(R);
     await Promise.all([ladeGelaende(), ladeModelle(GRUPPEN, () => stand((GL += .06)))]); await new Promise(o => setTimeout(o, 0));
     const s = S.szene = new T.Scene(); s.fog = nebel; S.gelaende = new Gelaende(R, s, { n: guete > 3 ? 96 : 72 }); stand(.6); S.himmel = new Himmel(s, { schatten: guete > 2 ? 2048 : 1024 }); S.kam = new Kamera(leinwand.clientWidth / Math.max(1, leinwand.clientHeight)); S.teilchen = new Teilchen(R, s, guete > 2 ? 1400 : 760); S.koerner = new Koerner(s, guete > 2 ? 460 : 240); S.bild = new Fahrbild(S.gelaende, S.teilchen); S.kronen = S.bild.kronen = new Kronen(s, S.teilchen.u); S.linse = new Linse(s, S.teilchen.u);
     S.held = new WurmGruppe(R, s, { fein: guete > 3 ? 'fein' : 'gut', max: 1 }); S.ich = neuerSpieler(0, S.held); stand(.7);
@@ -49,6 +49,6 @@ export function bild(dt) {
     for (const t of S.teile) { if (t.bild) { t.bild(dt, z, k); } } S.held.hochladen(); S.gelaende.setze(k.position); S.teilchen.setze(z, S.himmel); S.kronen.setze(z); S.linse.setze(dt, k, S.kameraFrei ? 0 : S.kam.tiefe); S.koerner.setze(dt, -Math.sin(f.yaw) * f.v, f.vy, -Math.cos(f.yaw) * f.v, ss(12, 85, f.v), S.himmel);
 }
 const SM = V(), V1 = V();
-export function zeichne(dt) { S.R.info.reset(); S.gelaende.zeichneSpuren(dt); S.R.render(S.szene, S.kam.k); S.bilder++; }
+export function zeichne(dt) { S.R.info.reset(); if (S.schattenNeu || S.pruefen || S.bilder % (S.schattenTakt || 1) === 0) { S.R.shadowMap.needsUpdate = true; S.schattenNeu = false; } S.gelaende.zeichneSpuren(dt); S.R.render(S.szene, S.kam.k); S.bilder++; }
 export function groesse(b, h, pr) { S.R.setPixelRatio(pr); S.R.setSize(b, h, false); S.kam.k.aspect = b / h; S.kam.k.updateProjectionMatrix(); }
 export { imLicht, DT };

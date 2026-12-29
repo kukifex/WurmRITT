@@ -18,7 +18,7 @@ export const U = {
     uDunstA: { value: V(.5, .3, .25) }, uDunstB: { value: V(.8, .4, .17) }, uDunstG: { value: V(.65, .36, .13) }, uDichte: { value: 1 },
     uZenit: { value: V(.055, .12, .27) }, uMitte: { value: V(.26, .36, .52) }, uNacht: { value: 0 }, uSturm: { value: 0 }, uWolke: { value: V(.72, .4, .32) }, uWolkeS: { value: V(1.5, .86, .46) }, uBlitz: { value: 0 },
     tHoehe: { value: null }, tOben: { value: null }, tRausch: { value: null }, tSpur: { value: null }, uSpurM: { value: new T.Vector2() },
-    uBeule: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 1)) }, uWelle: { value: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -99, 0)) }, uBoe: { value: 0 }, uWind: { value: new T.Vector2(.55, .83) }, uTempo: { value: 0 }
+    uBeule: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 1)) }, uWelle: { value: Array.from({ length: 4 }, () => new T.Vector4(0, 0, -99, 0)) }, uBoe: { value: 0 }, uTrichter: { value: new T.Vector4(0, 0, 0, 1) }, uWind: { value: new T.Vector2(.55, .83) }, uTempo: { value: 0 }
 };
 
 // glow of the ten brightest crystal groups in the caves (xyz, fall-off) and their colour

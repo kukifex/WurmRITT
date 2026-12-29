@@ -5,6 +5,7 @@ import { M, FARBE } from './modelle.js';
 import { G } from './reiter-knochen.js';
 import { clamp, ss, mix, noise, TAU } from './mathe.js';
 import { RING } from './wurm.js';
+import { wahl } from './haufen.js';
 import { aufsprung } from './aufsprung.js';
 import { Haende } from './haende.js';
 
@@ -105,7 +106,7 @@ export class Reiter {
                 const o = (j * NU + i) * 3, s = j / NV, ph = t * (5 + v * .75) - j * .72, bo = (2.5 + v * 4.6) * s, tw = (i / (NU - 1) - .5) * vn * 46 * ss(.05, .6, s) * (1 + .5 * Math.sin(t * 1.3)), bx = Math.sin(ph + i * .22) * bo * .40 - Math.abs(tw) * .25 + (noise(t * 3 + i * .3, j * .3, 5) - .5) * v * 1.5, by = Math.cos(ph * .83 + i * .30) * bo + tw + (noise(t * 2.6 + 9, j * .25 + i * .2, 1) - .5) * v * 1.4;
                 const sp = gl * (i / (NU - 1) * 2 - 1) * ss(0, .5, s); w[o] = (w[o] + (gx + (wx + wq.x - w[o]) * k + bx * (1 - .5 * gl) + sp * 95) * h) * .985; w[o + 1] = (w[o + 1] + (gy * (1 - .7 * gl) + (wy + gl * 2.5 - w[o + 1]) * k + by * (1 - .6 * gl)) * h) * .985; w[o + 2] = (w[o + 2] + (gz + (v + wq.z - w[o + 2]) * k) * h) * .985; X3[o] = c[o]; X3[o + 1] = c[o + 1]; X3[o + 2] = c[o + 2]; c[o] += w[o] * h; c[o + 1] += w[o + 1] * h; c[o + 2] += w[o + 2] * h;
             }
-            for (let r = 0; r < 5; r++) {
+            for (let r = 0; r < wahl.tuch; r++) {
                 for (let j = 1; j < NV; j++) for (let i = 0; i < NU; i++) { const o = (j * NU + i) * 3, q = .052 + (.036 + .055 * gl) * ss(0, .5, j / NV); this.zug(o, o - NU * 3, L, j === 1); if (i) { this.zug(o, o - 3, q, false); this.zug(o, o - NU * 3 - 3, Math.hypot(L, q), j === 1); } if (j > 1) { this.zug(o, o - NU * 6, L * 1.93, j === 2, .25); } }
                 // keep it off the back, the legs and the worm
                 for (let j = 1; j < NV; j++) for (let i = 0; i < NU; i++) { const o = (j * NU + i) * 3, y = c[o + 1]; if (y < 1.6 && y > .1) { const a = clamp((y - .5) / .95), mx = mix(0, P2.x, a), mz = mix(.06, P2.z + .01, a), rr = y > .98 ? .205 : mix(.33, .22, clamp(y - .3)), dx = c[o] - mx, dz = c[o + 2] - mz, d = Math.hypot(dx, dz * 1.12); if (d < rr && d > .001) { c[o] = mx + dx / d * rr; c[o + 2] = mz + dz / d * rr; } } if (c[o + 1] < .05) { c[o + 1] = .05; } }

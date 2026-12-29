@@ -75,7 +75,7 @@ export class Gelaende {
         const uE = { value: new T.Vector4(1, 0, 0, this.n / 2) }, eigene = { uE, tNeig: { value: tNeig }, tMaske: { value: tMaske }, tRippel: { value: this.tRippel }, uGlimmer: this.uGlimmer, uKL: kristallLicht, uKF: kristallFarbe };
         const mat = stoff(new T.MeshLambertMaterial({ color: 0xffffff }), {
             name: 'sand', uniforms: eigene, defines: { SAND: 1 },
-            vpars: `uniform vec4 uE;uniform sampler2D tSpur;uniform vec2 uSpurM;uniform vec4 uBeule[8],uWelle[4];uniform vec3 uSonne;varying vec2 vNeig;varying float vWell;varying float vSchatt;varying vec3 vWe;\n${HOEHE}`,
+            vpars: `uniform vec4 uE;uniform sampler2D tSpur;uniform vec2 uSpurM;uniform vec4 uBeule[8],uWelle[4],uTrichter;uniform vec3 uSonne;varying vec2 vNeig;varying float vWell;varying float vSchatt;varying vec3 vWe;\n${HOEHE}`,
             normalV: `vec3 objectNormal=vec3(0.,1.,0.);`,
             vert: `vec2 gi=position.xz;float mo=smoothstep(.58,.82,max(abs(gi.x),abs(gi.y))/uE.w);gi-=(gi-2.*floor(gi*.5))*mo;vec2 xz=gi*uE.x+uE.yz;
                 float hh=uE.x<20.?hFein(xz):hLin(xz);vSchatt=gelSchatten(vec3(xz.x,hh+.25,xz.y),uSonne,2.2);
@@ -83,8 +83,10 @@ export class Gelaende {
                 vNeig=vec2(0.);for(int i=0;i<8;i++){vec4 b=uBeule[i];vec2 d=xz-b.xy;float q=dot(d,d)/(b.w*b.w);if(q<9.){float v=b.z*exp(-q);hh+=v;vNeig+=v*-2.*d/(b.w*b.w);}}
                 // rings that run through the sand after an impact
                 vWell=0.;for(int i=0;i<4;i++){vec4 w=uWelle[i];if(w.w>.01){vec2 d=xz-w.xy;float l=length(d)+.01,br=2.2+w.z*.07,e=(l-w.z)/br;if(abs(e)<3.){float v=w.w*exp(-e*e);hh+=v;vNeig+=d/l*(-2.*e*v/br);vWell+=v;}}}
+                // funnel of a sand whirl
+                if(uTrichter.z>.01){vec2 d=xz-uTrichter.xy;float a=uTrichter.w*uTrichter.w*.30,v=uTrichter.z*exp(-dot(d,d)/a);hh-=v;vNeig+=v*2.*d/a;}
                 vec3 transformed=vec3(xz.x,hh,xz.y);`,
-            pars: `uniform sampler2D tNeig,tMaske,tRippel,tSpur,tOben;uniform vec4 uKL[10];uniform vec3 uKF[10];uniform vec2 uSpurM,uWind;uniform vec3 uRoC,uRoD,uRoG,uRoN;uniform float uSturm,uGlimmer,uNacht,uTempo,uBoe;varying float vWell;float frisch;uniform vec3 uMitte;varying vec2 vNeig;varying float vSchatt;
+            pars: `uniform sampler2D tNeig,tMaske,tRippel,tSpur,tOben;uniform vec4 uKL[10];uniform vec3 uKF[10];uniform vec2 uSpurM,uWind;uniform vec3 uRoC,uRoD,uRoG,uRoN;uniform vec4 uTrichter;uniform float uSturm,uGlimmer,uNacht,uTempo,uBoe;varying float vWell;float frisch;uniform vec3 uMitte;varying vec2 vNeig;varying float vSchatt;
                 vec4 mk;float ent,glanzS;vec3 nW;`,
             farbe: `ent=length(vWelt-cameraPosition);vec2 xz=vWelt.xz;vec2 uvW=(xz+${HALB + 1}.)/${WELT}.;mk=texture2D(tMaske,uvW);vec2 ne=texture2D(tNeig,uvW).rg+vNeig;
                 vec2 sd=abs(xz-uSpurM);float sw=1.-smoothstep(108.,124.,max(sd.x,sd.y));vec2 su=xz/${SPUR_M}.;const float se=1./${SPUR_N}.;vec4 s0=texture2D(tSpur,su),s1=texture2D(tSpur,su+vec2(se,0.)),s2=texture2D(tSpur,su+vec2(0.,se));
@@ -102,6 +104,7 @@ export class Gelaende {
                 {vec2 pf=xz*.145+g2.rg*.22;vec2 pz=floor(pf),pq=abs(fract(pf+vec2(0.,mod(pz.x,2.)*.5))-.5);float fu=smoothstep(.40,.49,max(pq.x,pq.y));float da=mk.a*smoothstep(.45,.62,g2.r+mk.a*.22)*(1.-smoothstep(.01,.06,spur));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.28,.17)*(.8+.5*rx(xz*.09))*(1.-.55*fu),da*.75);nW=normalize(nW+vec3(0.,da*.6,0.));}
                 // salt: pale crust with cracks, shines
                 {vec2 zf=xz*.11;float a=rx4(zf*.23).a,b=rx4(zf*.23+.31).g;float ri=smoothstep(.028,.0,abs(a-b))*.55+smoothstep(.016,0.,abs(rx(xz*.09)-.5))*.35;float sa=smoothstep(.35,.7,mk.g+(g2.r-.45)*.5);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.70,.575,.455)*(1.-ri*.6*exp(-ent*.004)),sa);glanzS=sa*(1.-ri);nW=normalize(mix(nW,vec3(0.,1.,0.)+vec3(st.x,0.,st.y)*.12,sa*.9));}
+                if(uTrichter.z>.01){vec2 d=xz-uTrichter.xy;float r=length(d)/uTrichter.w,k=smoothstep(1.15,.55,r)*min(1.,uTrichter.z*.25);float ar=sin(atan(d.y,d.x)*3.+log(r+.03)*7.-uZeit*5.);diffuseColor.rgb*=1.+k*(.52*ar*smoothstep(.02,.2,r)-.45*smoothstep(.5,.0,r));}
                 // crest of a wave: fresh, paler sand
                 diffuseColor.rgb*=1.+.30*clamp(vWell,0.,1.6);
                 // sheets of blown sand running with the wind

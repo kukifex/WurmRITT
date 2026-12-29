@@ -3,7 +3,7 @@ import * as T from '../lib/three.module.js';
 import { M } from './modelle.js';
 import { len } from './mathe.js';
 const Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), P = new T.Vector3(), G = new T.Vector3(), MX = new T.Matrix4(), VR = new T.Vector3(), C = new T.Vector3();
-export const alle = []; export const wahl = { stufe: 1, sicht: 1, weite: 60 };
+export const alle = []; export const wahl = { stufe: 1, sicht: 1, weite: 60, tuch: 5 };
 
 export class Haufen {
     // liste: [{ x, y, z, ry, rx, rz, s | sx, sy, sz }]; r = size of the model (for levels); bewegt = positions change every frame
